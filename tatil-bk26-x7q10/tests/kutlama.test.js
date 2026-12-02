@@ -140,3 +140,88 @@ test("kutlama akışlarından sonra eski veri aynen durur", async () => {
 });
 
 module.exports = { homeApp, tv, paidMonths, itemsOf, seenOf, logOf, payBoth, SEEN, NOW, LEGACY_MIN };
+
+/* ---------------- Görev 2: büyük kutlama ---------------- */
+
+function partyOpen(a){ return a.el("hmParty").classList.contains("open"); }
+function partyText(a){ return strip(a.html("hmParty")); }
+function runAll(a, n){ for(let i = 0; i < (n || 6); i++) a.runTimeouts(); }
+
+test("son ay ödenince kutlama açılır: başlık, tutar, Harika", async () => {
+  const a = await homeApp({ items: { h1: tv({ price: 60000, inst: 2 }) }, pays: paidMonths(["2027-01"], 15000) }, SEEN);
+  payBoth(a, "2026-12"); await a.settle();
+  assert.ok(partyOpen(a));
+  assert.match(partyText(a), /Televizyon artık tamamen bizim/);
+  assert.match(partyText(a), /2 taksit bitti/);
+  runAll(a);
+  assert.equal(a.text("hpCntN"), "60.000 ₺");
+  assert.ok(a.el("hpClose").classList.contains("on"));
+});
+
+test("Harika kuyruktaki sıradaki kutlamayı açar, sonra kapanır", async () => {
+  const a = await homeApp({ items: { h1: tv(), h2: tv({ name: "Buzdolabı", room: "mutfak", ts: 2 }) }, pays: paidMonths(["2027-01"], 1000) }, SEEN);
+  payBoth(a, "2026-12"); await a.settle();
+  assert.match(partyText(a), /Televizyon/);
+  a.ctx.hmCeleClose();
+  assert.ok(partyOpen(a));
+  assert.match(partyText(a), /Buzdolabı/);
+  assert.equal(a.ctx.hp.kind, "perde");
+  a.ctx.hmCeleClose();
+  assert.ok(!partyOpen(a));
+  assert.equal(a.ctx.hp.timers.length, 0);
+  assert.equal(a.ctx.hp.open, false);
+});
+
+test("yolculuk: 9 taksitte 9 yazılı kart, 24 taksitte 24 yazısız hücre", async () => {
+  const a = await homeApp({ items: { h1: tv({ inst: 9 }), h2: tv({ name: "Koltuk", inst: 24, ts: 2 }) } }, { local: { hmCeleSeen: ["h1", "h2"] } });
+  a.ctx.hmCeleShow("h1", "yolculuk");
+  const h = a.html("hmParty");
+  assert.equal((h.match(/class="hp-mc"/g) || []).length, 9);
+  assert.match(strip(h), /Ara/);
+  assert.match(strip(h), /9\. taksit/);
+  assert.match(strip(h), /9 ay boyunca birlikte ödediniz/);
+  a.ctx.hmCeleClose();
+  a.ctx.hmCeleShow("h2", "yolculuk");
+  assert.equal((a.html("hmParty").match(/class="hp-mc sm"/g) || []).length, 24);
+  a.ctx.hmCeleClose();
+});
+
+test("ses ve canvas yokken dört kutlama da hata atmadan açılıp kapanır", async () => {
+  const a = await homeApp({ items: { h1: tv({ name: "Uzun adlı çamaşır makinesi & kurutma" }) } }, { local: { hmCeleSeen: ["h1"] } });
+  for(const k of ["sahne", "perde", "yolculuk", "gece"]){
+    assert.doesNotThrow(() => { a.ctx.hm.payTs = Date.now(); a.ctx.hmCeleShow("h1", k); runAll(a, 12); a.ctx.hmCeleClose(); }, k);
+  }
+  assert.ok(!partyOpen(a));
+  assert.match(a.ctx.escapeHtml("&"), /&amp;/);
+});
+
+test("başka telefonda (dokunuş olmadan) önce 'sürpriz' kapağı çıkar, dokununca başlar", async () => {
+  const a = await homeApp({ items: { h1: tv({ done: { ts: 9, kind: "gece" } }) }, pays: paidMonths(["2026-12", "2027-01"]) }, SEEN);
+  assert.ok(partyOpen(a));
+  assert.match(partyText(a), /sürpriz/i);
+  a.ctx.hpTapStart();
+  assert.doesNotMatch(a.html("hmParty"), /id="hpTap"/);
+  assert.match(partyText(a), /Televizyon artık tamamen bizim/);
+});
+
+test("arka plandayken bitmeyen havai fişek yeni patlama planlamaz", async () => {
+  const a = await homeApp({ items: { h1: tv() } }, { local: { hmCeleSeen: ["h1"] } });
+  a.ctx.hm.payTs = Date.now(); a.ctx.hmCeleShow("h1", "sahne");
+  const hp = a.ctx.hp;
+  let n = hp.timers.length; a.ctx.hpForever("sahne");
+  assert.equal(hp.timers.length, n + 1, "görünürken planlar");
+  hp.paused = true;
+  n = hp.timers.length; a.ctx.hpForever("sahne");
+  assert.equal(hp.timers.length, n, "gizliyken planlamaz");
+  hp.paused = false; a.ctx.hpResume();
+  assert.ok(hp.timers.length > n, "geri gelince devam eder");
+});
+
+test("hareket azaltılmışsa sahne hemen son haliyle açılır, Harika görünür", async () => {
+  const a = await homeApp({ items: { h1: tv({ price: 60000 }) } }, { local: { hmCeleSeen: ["h1"] } });
+  a.ctx.matchMedia = () => ({ matches: true });
+  a.ctx.hmCeleShow("h1", "perde");
+  assert.ok(a.el("hpClose").classList.contains("on"));
+  assert.equal(a.text("hpCntN"), "60.000 ₺");
+  assert.doesNotMatch(a.html("hmParty"), /id="hpTap"/);
+});
