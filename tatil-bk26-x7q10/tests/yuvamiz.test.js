@@ -929,3 +929,84 @@ test("tüm Yuvamız akışlarından sonra eski veri (trips, events, bohca, activ
   KEYS.forEach(k => assert.deepEqual(clone(a.fb.server.app[k]), before[k], k));
   assert.ok(a.fb.server.app.home.items.h1, "Yuvamız korunmalı");
 });
+
+/* ---------------- Son inceleme düzeltmeleri ---------------- */
+
+test("çok ürünle (60 ürün, 36 taksit) Yuvamız hızlı çizilir", async () => {
+  const items = {};
+  for(let i = 0; i < 60; i++){
+    items["h" + i] = { name: "Ürün " + i, room: "salon", status: "bought", price: 10000 + i * 100,
+      inst: 1 + (i % 36), firstMonth: "2026-" + String(1 + (i % 12)).padStart(2, "0"), ts: i + 1 };
+  }
+  const a = await homeApp({ items });
+  const t0 = process.hrtime.bigint();
+  a.ctx.openHome();
+  a.ctx.op("home/pays/2026-12/p2", { ts: 1, amt: 1 });
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  assert.ok(ms < 400, "çizim " + ms.toFixed(0) + " ms");
+  assert.doesNotMatch(strip(a.html("hmTotal")), /NaN|undefined/);
+});
+
+test("bozuk ürün (garip ay, dev taksit, geçersiz tarih) uygulamayı çökertmez/dondurmaz", async () => {
+  const a = await homeApp({ items: {
+    h1: clone(TV),
+    b1: { name: "Eski ay", room: "salon", status: "bought", price: 1000, inst: 2, firstMonth: "0999-05", ts: 5 },
+    b2: { name: "Dev taksit", room: "salon", status: "bought", price: 1000, inst: 1e6, firstMonth: "2026-12", ts: 6 },
+    b3: { name: "Bozuk tarih", room: "salon", status: "bought", price: 1000, inst: 2, boughtTs: 1e17, ts: 7 },
+    b4: { name: "Ay 13", room: "salon", status: "bought", price: 1000, inst: 2, firstMonth: "2026-13", ts: 8 }
+  } });
+  const t0 = Date.now();
+  a.ctx.openHome();
+  const its = a.ctx.hmItems();
+  assert.ok(its.every(i => i.inst <= 36), "taksit en fazla 36");
+  assert.ok(its.every(i => /^20\d\d-(0[1-9]|1[0-2])$/.test(i.firstMonth)), its.map(i => i.firstMonth).join());
+  const h = strip(a.html("hm"));
+  assert.doesNotMatch(h, /NaN|undefined|Invalid/);
+  // eski ekran da çizilmeye devam eder
+  a.addExpense(100, "p1", "yemek", "Çay");
+  assert.ok(a.text("totalAmt").length > 0);
+});
+
+test("Yuvamız çizimi hata verse de eski ekranlar çizilir", async () => {
+  const a = await homeApp({ items: { h1: clone(TV) } });
+  a.ctx.openHome();
+  a.ctx.hmFinishCard = () => { throw new Error("boom"); };
+  const before = a.text("totalAmt");
+  assert.doesNotThrow(() => a.addExpense(500, "p2", "yemek", "Simit"));
+  assert.notEqual(a.text("totalAmt"), before);
+});
+
+test("kumbara döngüsü titreşimde bile birkaç saniyede durur", async () => {
+  const a = await homeApp(jarHome(14500));
+  const q = [];
+  a.ctx.requestAnimationFrame = cb => { q.push(cb); return q.length; };
+  a.ctx.openJar("j2");
+  a.ctx.kb.ctx = {};          // çizim yok (kb.spr null) ama döngü çalışsın
+  a.ctx.kbShake();
+  assert.equal(a.ctx.kb.running, true);
+  let frames = 0;
+  while(q.length && frames < 2000){
+    const b = a.ctx.kb.bodies[0]; if(b){ b.px = b.x - 0.4; } // sürekli küçük titreşim
+    q.shift()(); frames++;
+  }
+  assert.equal(a.ctx.kb.running, false, "döngü durmalı, kare " + frames);
+  assert.ok(frames <= 400, "kare " + frames);
+});
+
+test("PDF başka telefonda: pencere dokunuşta hemen açılır, veri gelince PDF'e gider", async () => {
+  const a = await homeApp({ items: { h1: clone(TV) } });
+  a.ctx.openItem("h1");
+  a.ctx.hmAddFiles({ files: [{ name: "fatura.pdf", type: "application/pdf", size: 1000, dataUrl: "data:application/pdf;base64,QQ==" }] });
+  await a.settle();
+  const fid = Object.keys(filesOf(a))[0];
+  a.ctx.hm.fileCache = {};    // diğer telefon: önbellek yok
+  const opened = [];
+  a.ctx.open = () => { const w = { location: {} }; opened.push(w); return w; };
+  a.ctx.atob = s => Buffer.from(s, "base64").toString("binary");
+  a.ctx.Blob = function(parts, o){ this.type = o.type; };
+  a.ctx.URL = { createObjectURL: () => "blob:x", revokeObjectURL(){} };
+  a.ctx.hmViewFile(fid);
+  assert.equal(opened.length, 1, "pencere senkron açılmalı");
+  await a.settle();
+  assert.equal(opened[0].location.href, "blob:x");
+});

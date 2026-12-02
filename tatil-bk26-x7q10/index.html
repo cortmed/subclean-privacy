@@ -2282,7 +2282,18 @@ function hmAmt(s){
   var n = parseFloat(s);
   return isFinite(n) ? n : 0;
 }
-function hmMonth(ts){ return dayKey(ts).slice(0, 7); }
+function hmMonth(ts){ if(!isFinite(new Date(ts).getTime())) ts = Date.now(); return dayKey(ts).slice(0, 7); }
+function hmOkMonth(m){
+  if(typeof m !== "string" || !/^\d{4}-\d{2}$/.test(m)) return false;
+  var y = +m.slice(0, 4), mo = +m.slice(5, 7);
+  return y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12;
+}
+/* Bir çizim turunda hesapları bir kez yap (çok ürünle yavaşlamasın) */
+function hmWithPass(fn){
+  if(hm.pass) return fn();
+  hm.pass = {};
+  try { return fn(); } finally { hm.pass = null; }
+}
 function hmAddM(m, n){
   var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + n;
   y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12;
@@ -2305,6 +2316,11 @@ function hmRooms(){
   return out.concat(extra);
 }
 function hmItems(){
+  var P = typeof hm === "object" && hm ? hm.pass : null;
+  if(P){ if(!P.items) P.items = hmItems0(); return P.items.slice(); }
+  return hmItems0();
+}
+function hmItems0(){
   var src = hmData().items || {}, out = [], ids = {};
   hmRooms().forEach(function(r){ ids[r.id] = 1; });
   for(var k in src){
@@ -2313,9 +2329,9 @@ function hmItems(){
     var name = String(it.name || "").trim();
     if(!name || typeof it.price !== "number" || !isFinite(it.price) || it.price <= 0) continue;
     var bought = it.status === "bought";
-    var inst = Math.floor(hmNum(it.inst)); if(inst < 1) inst = 1;
-    var fm = (typeof it.firstMonth === "string" && /^\d{4}-\d{2}$/.test(it.firstMonth)) ? it.firstMonth
-      : hmMonth(hmNum(it.boughtTs) || hmNum(it.ts) || Date.now());
+    var inst = Math.floor(hmNum(it.inst)); if(inst < 1) inst = 1; if(inst > 36) inst = 36;
+    var fm = hmOkMonth(it.firstMonth) ? it.firstMonth : hmMonth(hmNum(it.boughtTs) || hmNum(it.ts) || Date.now());
+    if(!hmOkMonth(fm)) fm = hmMonth(Date.now());
     out.push({ id:k, name:name, room: ids[it.room] ? it.room : "diger", status: bought ? "bought" : "todo",
       price:it.price, inst:inst, firstMonth:fm, jarId: it.jarId || null, jarCover: Math.max(0, hmNum(it.jarCover)),
       note: it.note ? String(it.note) : "", ts:hmNum(it.ts), boughtTs:hmNum(it.boughtTs),
@@ -2335,6 +2351,14 @@ function hmItemMonths(it){
   return out;
 }
 function hmDue(m){
+  var P = typeof hm === "object" && hm ? hm.pass : null;
+  if(P){
+    if(!P.due){
+      P.due = {};
+      hmItems().forEach(function(it){ var v = hmMonthly(it); hmItemMonths(it).forEach(function(x){ P.due[x] = (P.due[x] || 0) + v; }); });
+    }
+    return P.due[m] || 0;
+  }
   var s = 0;
   hmItems().forEach(function(it){ if(hmItemMonths(it).indexOf(m) > -1) s += hmMonthly(it); });
   return s;
@@ -2422,7 +2446,8 @@ function hmPick(m){ hm.month = m; renderHome(); }
 function hmRoom(r){ hm.room = r; renderHome(); }
 function hmShow(id, on){ var e = gid(id); if(e) e.style.display = on ? "" : "none"; }
 
-function renderHome(){
+function renderHome(){ return hmWithPass(renderHome0); }
+function renderHome0(){
   if(!gid("hm")) return;
   var items = hmItems(), t = hmTotals(), months = hmMonths();
   if(!items.length){
@@ -2765,15 +2790,18 @@ function hmUpload(itemId, f){
     else alert("Fotoğraf yüklenemedi 😕 İnternet bağlantısını kontrol edip tekrar deneyin.");
   });
 }
-function hmShowFile(data){
+function hmShowFile(data, win){
   if(/^data:application\/pdf/.test(data)){
     try{
       var bin = atob(data.split(",")[1]), arr = new Uint8Array(bin.length);
       for(var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      window.open(URL.createObjectURL(new Blob([arr], { type:"application/pdf" })), "_blank");
-    }catch(e){ alert("PDF açılamadı 😕"); }
+      var url = URL.createObjectURL(new Blob([arr], { type:"application/pdf" }));
+      if(win) win.location.href = url;
+      else if(!window.open(url, "_blank")) alert("PDF açılamadı: tarayıcı yeni pencereyi engelledi 😕");
+    }catch(e){ if(win && win.close) win.close(); alert("PDF açılamadı 😕"); }
     return;
   }
+  if(win && win.close) win.close();
   gid("hmViewImg").src = data;
   gid("hmView").classList.add("open");
 }
@@ -2781,12 +2809,15 @@ function closeHmView(){ gid("hmView").classList.remove("open"); gid("hmViewImg")
 function hmViewFile(fid){
   if(hm.fileCache[fid]){ hmShowFile(hm.fileCache[fid]); return; }
   if(!hmOnline()){ showToast("📶 İnternet gerekli: dosyayı açmak için bağlanın"); return; }
+  var meta = (hmData().fileMeta || {})[fid] || {}, win = null;
+  // PDF yeni pencerede açılır: pencere dokunuş anında açılmalı, yoksa telefon engeller
+  if(meta.type === "application/pdf"){ try{ win = window.open("", "_blank"); }catch(e){ win = null; } }
   state.db.ref("files/" + fid).once("value").then(function(snap){
     var v = snap.val();
-    if(!v || !v.data){ alert("Dosya bulunamadı 😕"); return; }
+    if(!v || !v.data){ if(win && win.close) win.close(); alert("Dosya bulunamadı 😕"); return; }
     hm.fileCache[fid] = v.data;
-    hmShowFile(v.data);
-  }).catch(function(){ alert("Dosya açılamadı 😕"); });
+    hmShowFile(v.data, win);
+  }).catch(function(){ if(win && win.close) win.close(); alert("Dosya açılamadı 😕"); });
 }
 function hmDropFile(itemId, fid){
   if(state.db) state.db.ref("files/" + fid).set(null).catch(function(){});
@@ -2876,7 +2907,8 @@ function hmJOther(){
   var v = hmAmt((typeof prompt === "function" ? prompt("Tutar (TL)") : "") || "");
   if(v > 0){ hm.jAmt = v; renderJar(); }
 }
-function renderJar(){
+function renderJar(){ return hmWithPass(renderJar0); }
+function renderJar0(){
   if(!gid("kb") || !hm.jarOpen) return;
   var j = hmJarOf(hm.jar);
   if(j && j.archived){ var act = hmJars(); j = act.length ? act[0] : null; if(j) hm.jar = j.id; }
@@ -3103,7 +3135,7 @@ function kbGoalY(){
 }
 function kbDraw(){
   var ctx = kb.ctx, g = KB_GEO; if(!ctx || !kb.spr) return;
-  var j = hmJarOf(kb.jarId) || { name:"", emoji:"🫙", goal:0 };
+  var j = (kb.running && kb.jarInfo) || hmJarOf(kb.jarId) || { name:"", emoji:"🫙", goal:0 };
   ctx.clearRect(0, 0, g.W, g.H);
   var sg = ctx.createRadialGradient(g.CX, g.BOT + 18, 10, g.CX, g.BOT + 18, 150);
   sg.addColorStop(0, "rgba(110,42,73,.22)"); sg.addColorStop(1, "rgba(110,42,73,0)");
@@ -3252,8 +3284,10 @@ function kbSync(){
   else if(diff <= -0.5) kbTakeUnits(-diff);
 }
 function kbStart(){
-  if(kb.running || !kb.ctx || !kbAnimated()) return;
-  kb.running = true; kb.idle = 0;
+  if(!kb.ctx || !kbAnimated()) return;
+  kb.quiet = 0;
+  if(kb.running) return;
+  kb.running = true; kb.idle = 0; kb.jarInfo = hmJarOf(kb.jarId);
   (function loop(){
     if(!kb.running) return;
     if(!hm.jarOpen){ kb.running = false; return; }
@@ -3261,7 +3295,8 @@ function kbStart(){
     kbDraw();
     var busy = kb.pending > 0 || kb.bodies.some(function(b){ return b.leaving; });
     kb.idle = (v < 0.05 && !busy) ? kb.idle + 1 : 0;
-    if(kb.idle > 40){ kb.running = false; return; }
+    kb.quiet = busy ? 0 : (kb.quiet || 0) + 1;
+    if(kb.idle > 40 || kb.quiet > 240){ kb.running = false; return; }
     requestAnimationFrame(loop);
   })();
 }
@@ -4297,8 +4332,8 @@ function renderCalendar(items){
 }
 
 function render(){
-  if(hm.open) renderHome();
-  if(hm.jarOpen) renderJar();
+  try { if(hm.open) renderHome(); if(hm.jarOpen) renderJar(); }
+  catch(e){ if(typeof console !== "undefined" && console.error) console.error("Yuvamız çizilemedi"); }
   var trip = currentTrip();
   document.getElementById("tripName").textContent = typeInfo(tripType(trip)).emoji + " " + (trip.meta.name || "Defter");
 
