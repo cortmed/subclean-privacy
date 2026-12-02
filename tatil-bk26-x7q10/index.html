@@ -582,6 +582,101 @@ html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98)
   background:#fff; color:#8f3b5e; cursor:pointer;}
 .hmcele .fall{position:absolute; top:-30px; font-size:20px; animation:hmfall linear infinite;}
 @keyframes hmfall{to{transform:translateY(110vh) rotate(360deg);}}
+/* 🫙 Kumbara ekranı (docs/mockups/kumbara.html) */
+#sheet-jar{z-index:102;}
+.hmjars{display:flex; gap:10px; overflow-x:auto; padding:2px 2px 4px; scrollbar-width:none;}
+.hmjars::-webkit-scrollbar{height:0;}
+.hmmj{flex:none; width:98px; text-align:center; border:0; background:none; cursor:pointer; font-family:inherit; color:var(--ink); padding:4px 0;}
+.hmmj svg{width:52px; height:64px; display:block; margin:0 auto 4px;}
+.hmmj b{display:block; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.hmmj small{display:block; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums;}
+.hmmj.add{border:1.5px dashed var(--line); border-radius:16px; color:var(--teal); font-weight:800; font-size:12.5px; height:104px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;}
+html[data-theme=gece] .hmmj.add{color:var(--teal-dark);}
+.kb{position:fixed; inset:0; z-index:95; display:none; overflow-y:auto; scrollbar-width:none; color:var(--ink);
+  background:linear-gradient(180deg,var(--bg) 0%,var(--teal-light) 120%);}
+html[data-theme=nisan] .kb{background:linear-gradient(180deg,#fff7f9 0%,#fbeef2 46%,#f6e3ea 100%);}
+.kb::-webkit-scrollbar{display:none;}
+.kb.open{display:block; animation:fadein .25s ease both;}
+.kbbar{display:flex; align-items:center; justify-content:space-between; padding:calc(16px + env(safe-area-inset-top)) 18px 6px;
+  max-width:480px; margin:0 auto;}
+.kbbar h1{font-size:18px; font-weight:800; letter-spacing:-.01em;}
+.kbic{width:38px; height:38px; border-radius:50%; border:0; background:var(--card); display:grid; place-items:center; font-size:18px;
+  color:var(--ink); box-shadow:0 1px 3px rgba(80,30,50,.14); cursor:pointer; font-family:inherit;}
+.kbshelf{display:flex; gap:10px; padding:8px 18px 4px; overflow-x:auto; scrollbar-width:none; max-width:480px; margin:0 auto;}
+.kbshelf::-webkit-scrollbar{display:none;}
+.kbjb{flex:none; display:flex; align-items:center; gap:9px; padding:7px 12px 7px 8px; border-radius:16px; border:1.5px solid transparent;
+  background:var(--card); opacity:.8; cursor:pointer; font:inherit; color:inherit; text-align:left;}
+.kbjb[aria-pressed="true"]{opacity:1; border-color:var(--teal); box-shadow:0 4px 14px rgba(0,0,0,.12);}
+.kbjb svg{width:24px; height:30px; flex:none;}
+.kbjb b{display:block; font-size:13px;}
+.kbjb small{display:block; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums;}
+.kbjb.add{color:var(--teal); font-weight:800; font-size:13px; padding:7px 14px;}
+html[data-theme=gece] .kbjb.add{color:var(--teal-dark);}
+.kbhead{text-align:center; padding:14px 18px 0;}
+.kbtot{font-size:52px; font-weight:850; letter-spacing:-.035em; line-height:1; font-variant-numeric:tabular-nums;}
+.kbtot span{font-size:26px; font-weight:700; color:var(--teal); margin-left:4px; letter-spacing:0;}
+html[data-theme=gece] .kbtot span{color:var(--teal-dark);}
+.kbsub{margin-top:8px; font-size:13.5px; color:var(--muted);}
+.kbsub em{font-style:normal; color:#3f8f66; font-weight:800;}
+html[data-theme=gece] .kbsub em{color:var(--ok);}
+.kbscene{position:relative; height:410px; margin:6px auto 0; max-width:480px;}
+.kblight{position:absolute; left:50%; top:6px; width:250px; height:330px; transform:translateX(-50%); border-radius:125px 125px 18px 18px;
+  background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,240,246,.4)); box-shadow:inset 0 0 0 6px rgba(255,255,255,.7);}
+html[data-theme=gece] .kblight{background:linear-gradient(180deg,rgba(148,163,184,.35),rgba(148,163,184,.08)); box-shadow:inset 0 0 0 6px rgba(148,163,184,.25);}
+.kblight:before,.kblight:after{content:""; position:absolute; background:rgba(233,207,219,.55);}
+html[data-theme=gece] .kblight:before, html[data-theme=gece] .kblight:after{background:rgba(148,163,184,.3);}
+.kblight:before{left:50%; top:0; bottom:0; width:5px; margin-left:-2.5px;}
+.kblight:after{left:0; right:0; top:46%; height:5px;}
+.kbsill{position:absolute; left:0; right:0; bottom:22px; height:26px; background:linear-gradient(180deg,#f1e2d6,#e2cbb9);
+  box-shadow:0 6px 14px rgba(120,70,50,.15);}
+.kbsill:before{content:""; position:absolute; left:0; right:0; top:0; height:4px; background:#f8efe8;}
+#kbCv{position:absolute; left:50%; top:0; transform:translateX(-50%); width:330px; height:400px; cursor:pointer; touch-action:manipulation;}
+#kbCv.shake{animation:kbshake .55s cubic-bezier(.36,.07,.19,.97);}
+@keyframes kbshake{10%,90%{transform:translateX(-50%) rotate(-1deg)} 20%,80%{transform:translateX(-50%) rotate(2deg)}
+  30%,50%,70%{transform:translateX(-50%) rotate(-3deg)} 40%,60%{transform:translateX(-50%) rotate(3deg)}}
+.kbhint{position:absolute; left:0; right:0; bottom:0; text-align:center; font-size:11.5px; color:var(--muted);}
+.kbplus{position:absolute; left:50%; top:6px; transform:translateX(-50%); font-weight:850; font-size:20px; white-space:nowrap;
+  pointer-events:none; opacity:0; font-variant-numeric:tabular-nums;}
+.kbpanel{background:var(--card); border-radius:28px 28px 0 0; padding:18px 18px calc(26px + env(safe-area-inset-bottom));
+  box-shadow:0 -8px 24px rgba(110,42,73,.08); max-width:480px; margin:0 auto; min-height:300px;}
+.kbwho{display:grid; grid-template-columns:1fr 1fr; background:var(--bg); border-radius:14px; padding:4px;}
+.kbwho button{border:0; background:transparent; border-radius:11px; padding:10px; font:inherit; font-weight:700; font-size:14px;
+  color:var(--muted); cursor:pointer;}
+.kbwho button[aria-pressed="true"]{background:var(--card); color:var(--ink); box-shadow:0 1px 4px rgba(80,30,50,.14);}
+.kbamts{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:12px;}
+.kbamts button{border:1.5px solid var(--line); background:var(--card); border-radius:14px; padding:11px 0; font:inherit; font-weight:800;
+  font-size:14px; color:var(--ink); cursor:pointer; font-variant-numeric:tabular-nums;}
+.kbamts button[aria-pressed="true"]{border-color:#a97a1c; background:#fff8e6; color:#5a3d00;}
+.kbacts{display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:12px;}
+.kbput{border:0; border-radius:16px; padding:16px; font:inherit; font-size:16.5px; font-weight:850; color:#fff; cursor:pointer;
+  background:var(--teal); box-shadow:0 10px 22px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.3);}
+html[data-theme=nisan] .kbput{background:linear-gradient(180deg,#c4628a,#b4547a); box-shadow:0 10px 22px rgba(180,84,122,.35), inset 0 1px 0 rgba(255,255,255,.3);}
+.kbput:active{transform:translateY(1px);}
+.kbtake{border:1.5px solid var(--line); background:var(--card); border-radius:16px; padding:0 18px; font:inherit; font-weight:700;
+  color:var(--muted); cursor:pointer;}
+.kb button:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
+.kbhist{margin-top:20px;}
+.kbhist h2{font-size:15px; font-weight:800; margin-bottom:6px;}
+.kbrow{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line);}
+.kbrow:first-child{border-top:0;}
+.kbav{width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font-size:16px; background:var(--teal-light); flex:none;}
+.kbrow .t{flex:1; font-size:13.5px; min-width:0;}
+.kbrow .t small{display:block; color:var(--muted); font-size:12px;}
+.kbrow b{font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap;}
+.kbrow b.in{color:#3f8f66;} .kbrow b.out{color:var(--teal);}
+html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow b.out{color:var(--teal-dark);}
+.kbempty{color:var(--muted); font-size:13.5px; padding:8px 0;}
+.kbdone{position:fixed; inset:0; z-index:500; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  color:#fff; padding:34px; background:radial-gradient(120% 80% at 50% 35%,#f3cf78 0%,#d77f9f 45%,#6e2a49 100%);}
+.kbdone.open{display:flex; animation:fadein .35s ease;}
+.kbdone .big{font-size:84px; animation:kbbob 1.4s ease-in-out infinite;}
+@keyframes kbbob{50%{transform:translateY(-8px) rotate(4deg);}}
+.kbdone h2{font-size:28px; margin-top:10px;}
+.kbdone p{opacity:.92; margin-top:6px; line-height:1.55;}
+.kbdone button{margin-top:22px; border:0; border-radius:14px; padding:13px 20px; font:inherit; font-weight:800; background:#fff; color:#6e2a49; cursor:pointer;}
+.kbdone .ghost{margin-top:8px; background:transparent; color:#fff; border:1.5px solid rgba(255,255,255,.7);}
+@media (prefers-reduced-motion: reduce){ #kbCv.shake, .kbdone .big, .kb.open, .kbdone.open{animation:none;} }
 @media (prefers-reduced-motion: reduce){ .hm.open{animation:none;} .hmpbar i{transition:none;}
   .hmcele.open, .hmcele .e{animation:none;} .hmcele .fall{display:none;} }
 </style>
@@ -857,6 +952,21 @@ html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98)
   <button class="ghost" onclick="closeSheets()">Vazgeç</button>
 </div>
 
+<div class="sheet" id="sheet-jar">
+  <h3 id="jTitle">🫙 Yeni kumbara</h3>
+  <div class="hmrow2" style="grid-template-columns:1fr 3fr">
+    <div><label>Simge</label><input type="text" id="jEmoji" maxlength="4" placeholder="🫙"></div>
+    <div><label>Ad</label><input type="text" id="jName" maxlength="30" placeholder="Örn: Balayı / Kenara"></div>
+  </div>
+  <label>Hedef (TL) · boş bırakırsanız hedefsiz biriktirir</label>
+  <input type="text" id="jGoal" inputmode="decimal" placeholder="Örn: 22.000">
+  <label>Bir alınacağa bağla (isteğe bağlı)</label>
+  <select id="jItem"></select>
+  <button class="primary" onclick="saveJar()">Kaydet</button>
+  <button class="ghost danger" id="jArch" style="display:none" onclick="jarArchive()">Kumbarayı arşivle</button>
+  <button class="ghost" onclick="closeSheets()">Vazgeç</button>
+</div>
+
 <div class="hmcele" id="hmCele" onclick="closeHmCele()">
   <span class="fall" style="left:8%;animation-duration:3.2s">💗</span>
   <span class="fall" style="left:26%;animation-duration:4.1s;animation-delay:.6s">✨</span>
@@ -902,6 +1012,43 @@ html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98)
     <div id="hmList"></div>
   </div>
   <button class="hmfab" id="hmFab" onclick="openItem()" aria-label="Ürün ekle">＋</button>
+</div>
+
+<div class="kb" id="kb">
+  <div class="kbbar">
+    <button class="kbic" onclick="closeJar()" aria-label="Geri">‹</button>
+    <h1>Kumbaramız</h1>
+    <button class="kbic" onclick="openJarNew(hm.jar)" aria-label="Kumbara ayarları">⋯</button>
+  </div>
+  <div class="kbshelf" id="kbShelf" role="group" aria-label="Kumbaralar"></div>
+  <div class="kbhead">
+    <div class="kbtot" id="kbTot" aria-live="polite">0<span>₺</span></div>
+    <div class="kbsub" id="kbSub"></div>
+  </div>
+  <div class="kbscene">
+    <div class="kblight"></div>
+    <div class="kbsill"></div>
+    <canvas id="kbCv" width="330" height="400" onclick="kbShake()" aria-label="Kumbara kavanozu, dokununca sallanır"></canvas>
+    <div class="kbplus" id="kbPlus"></div>
+    <div class="kbhint">Kavanoza dokun, salla 🫙</div>
+  </div>
+  <div class="kbpanel">
+    <div class="kbwho" id="kbWho" role="group" aria-label="Kim"></div>
+    <div class="kbamts" id="kbAmts" role="group" aria-label="Tutar"></div>
+    <div class="kbacts">
+      <button class="kbput" onclick="jarPut(hm.jWho, hm.jAmt)">Kumbaraya at</button>
+      <button class="kbtake" onclick="jarTake(hm.jAmt)">Çek</button>
+    </div>
+    <div class="kbhist"><h2>Son hareketler</h2><div id="kbHist"></div></div>
+  </div>
+</div>
+
+<div class="kbdone" id="kbCele">
+  <div class="big">🫙</div>
+  <h2>Hedefe ulaştınız!</h2>
+  <p id="kbCeTxt"></p>
+  <button onclick="jarBuy()">🛍️ Aldık, listeye ekle</button>
+  <button class="ghost" onclick="closeKbCele()">Biriktirmeye devam</button>
 </div>
 
 <div class="rw" id="rw">
@@ -1237,8 +1384,9 @@ function openSheet(which){
 }
 function closeSheets(){
   state.editId = null;
+  hm.edit = null; hm.jarEdit = null;
   state.planEdit = null;
-  ["sheet-events","sheet-plan","sheet-pay","sheet-catbud","sheet-item"].forEach(function(id){
+  ["sheet-events","sheet-plan","sheet-pay","sheet-catbud","sheet-item","sheet-jar"].forEach(function(id){
     var el = document.getElementById(id); if(el) el.classList.remove("open");
   });
   document.getElementById("sheetBg").classList.remove("open");
@@ -2255,12 +2403,14 @@ function renderHome(){
     ["hmPayCard","hmFinish","hmRoomsRow"].forEach(function(id){ hmShow(id, false); });
     gid("hmStrip").innerHTML = gid("hmPeople").innerHTML = gid("hmFinish").innerHTML = "";
     gid("hmRoomsRow").innerHTML = gid("hmList").innerHTML = "";
+    hmJarsStrip();
     return;
   }
   hmTotalCard(t, months);
   hmShow("hmPayCard", months.length > 0);
   if(months.length) hmPayCard(months);
   hmFinishCard(t);
+  hmJarsStrip();
   hmRoomsList(items);
 }
 
@@ -2269,7 +2419,7 @@ function hmTotalCard(t, months){
   gid("hmTotal").innerHTML = '<div class="hmtop"><div class="k">Eve toplam harcama</div>' +
     '<div class="v">' + fmt(t.spent) + '</div><div class="hmtg">' +
     '<div><small>Kalan taksit</small><b>' + hmN(t.remaining) + '</b></div>' +
-    (typeof hmJarTotalBox === "function" ? hmJarTotalBox() : '') +
+    hmJarTotalBox() +
     '<div><small>Alınacaklar</small><b>~' + hmN(t.todo) + '</b></div></div>' +
     (months.length ? '<div class="hmpbar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="foot">Ödenen taksit: %' + pct + ' · son taksit ' + hmMonthName(t.lastMonth) + '</div>'
@@ -2513,6 +2663,208 @@ function toggleItem(id){
   if(!confirm("\"" + it.name + "\" alınacaklara geri dönsün mü?\nTaksitleri hesaplardan çıkar.")) return;
   if(typeof hmOnRemove === "function") hmOnRemove(id, it, "todo");
   op("home/items/" + id + "/status", "todo");
+}
+
+/* ---------------- Yuvamız: kumbara (veri + ekran) ---------------- */
+hm.jar = null; hm.jarOpen = false; hm.jWho = "p2"; hm.jAmt = 1000; hm.jarEdit = null;
+var KB_AMTS = [500, 1000, 2500, 5000];
+function hmJarTx(id){
+  var src = (hmData().jarTx || {})[id] || {}, out = [];
+  for(var k in src){
+    var t = src[k];
+    if(!t || typeof t !== "object" || typeof t.amt !== "number" || !isFinite(t.amt) || !t.amt) continue;
+    out.push({ id:k, who: t.who === "p1" ? "p1" : "p2", amt:t.amt, note: t.note ? String(t.note) : "", ts:hmNum(t.ts) });
+  }
+  out.sort(function(a, b){ return (b.ts - a.ts) || (a.id < b.id ? 1 : -1); });
+  return out;
+}
+function hmJarBal(id){
+  var s = 0;
+  hmJarTx(id).forEach(function(t){ s += t.amt; });
+  return Math.round(s * 100) / 100;
+}
+function hmJars(incArchived){
+  var src = hmData().jars || {}, out = [], cur = hmMonth(Date.now());
+  for(var k in src){
+    var j = src[k];
+    if(!j || typeof j !== "object" || !String(j.name || "").trim()) continue;
+    if(j.archived && !incArchived) continue;
+    var month = 0;
+    hmJarTx(k).forEach(function(t){ if(t.amt > 0 && hmMonth(t.ts) === cur) month += t.amt; });
+    out.push({ id:k, name:String(j.name).trim(), emoji: j.emoji || "🫙", goal: Math.max(0, hmNum(j.goal)), itemId: j.itemId || null,
+      ts:hmNum(j.ts), archived: !!j.archived, doneTs:hmNum(j.doneTs), bal:hmJarBal(k), month:month });
+  }
+  out.sort(function(a, b){ return a.ts - b.ts; });
+  return out;
+}
+function hmJarOf(id){ var r = null; hmJars(true).forEach(function(j){ if(j.id === id) r = j; }); return r; }
+function hmJarTotalBox(){
+  var js = hmJars(); if(!js.length) return "";
+  var s = 0; js.forEach(function(j){ s += j.bal; });
+  return '<div><small>Kumbarada</small><b>' + hmN(s) + '</b></div>';
+}
+function hmJarPct(j){ return j.goal ? Math.min(1, j.bal / j.goal) : Math.min(.9, j.bal / 40000); }
+function hmMiniJar(j, key){
+  var p = hmJarPct(j), fy = (26 - p * 18).toFixed(1), id = "kbcl" + key + j.id;
+  var path = "M7 3h10v3c4 2 5 5 5 9v9c0 3-2 5-5 5H7c-3 0-5-2-5-5v-9c0-4 1-7 5-9z";
+  return '<svg viewBox="0 0 24 30" aria-hidden="true"><clipPath id="' + id + '"><path d="' + path + '"/></clipPath>' +
+    '<path d="' + path + '" fill="rgba(255,255,255,.85)" stroke="#d9b3c3" stroke-width="1.4"/>' +
+    '<g clip-path="url(#' + id + ')"><rect x="0" y="' + fy + '" width="24" height="30" fill="#e9bf5c"/>' +
+    (p > .05 ? '<circle cx="8" cy="' + (+fy + 2.5) + '" r="1.6" fill="#f9e3a3"/><circle cx="15" cy="' + (+fy + 4) + '" r="1.4" fill="#c8922e"/>' : '') +
+    '</g><rect x="6" y="0" width="12" height="4" rx="1.5" fill="#c8922e"/></svg>';
+}
+function hmJarsStrip(){
+  var js = hmJars();
+  gid("hmJars").innerHTML = '<div class="card"><h2>🫙 Kumbaralar</h2><div class="hmjars">' + js.map(function(j){
+    return '<button class="hmmj" onclick="openJar(\'' + j.id + '\')">' + hmMiniJar(j, "m") + '<b>' + j.emoji + ' ' + escapeHtml(j.name) + '</b><small>' +
+      (j.goal ? '%' + Math.round(hmJarPct(j) * 100) + ' · ' : '') + hmN(j.bal) + ' ₺</small></button>';
+  }).join("") + '<button class="hmmj add" onclick="openJarNew()">＋<br>Yeni kumbara</button></div></div>';
+}
+
+function openJar(id){
+  if(!id){ var js = hmJars(); if(!js.length){ openJarNew(); return; } id = js[0].id; }
+  hm.jar = id; hm.jarOpen = true;
+  gid("kb").classList.add("open");
+  renderJar();
+  if(typeof kbLoad === "function") kbLoad();
+}
+function closeJar(){
+  hm.jarOpen = false;
+  gid("kb").classList.remove("open");
+  if(typeof kbStop === "function") kbStop();
+  if(hm.open) renderHome();
+}
+function hmJWho(p){ hm.jWho = p; renderJar(); }
+function hmJAmt(v){ hm.jAmt = v; renderJar(); }
+function hmJOther(){
+  var v = hmAmt((typeof prompt === "function" ? prompt("Tutar (TL)") : "") || "");
+  if(v > 0){ hm.jAmt = v; renderJar(); }
+}
+function renderJar(){
+  if(!gid("kb") || !hm.jarOpen) return;
+  var j = hmJarOf(hm.jar);
+  if(j && j.archived){ var act = hmJars(); j = act.length ? act[0] : null; if(j) hm.jar = j.id; }
+  if(!j){ closeJar(); return; }
+  gid("kbShelf").innerHTML = hmJars().map(function(x){
+    return '<button class="kbjb" aria-pressed="' + (x.id === j.id) + '" onclick="openJar(\'' + x.id + '\')">' + hmMiniJar(x, "s") +
+      '<span><b>' + x.emoji + ' ' + escapeHtml(x.name) + '</b><small>' + hmN(x.bal) + (x.goal ? ' / ' + hmN(x.goal) : '') + ' ₺</small></span></button>';
+  }).join("") + '<button class="kbjb add" onclick="openJarNew()">＋ Yeni kumbara</button>';
+  if(!hm.kbCounting) gid("kbTot").innerHTML = hmN(j.bal) + '<span>₺</span>';
+  var left = j.goal - j.bal;
+  gid("kbSub").innerHTML = j.goal
+    ? (left > 0.005 ? 'Hedefe <em>' + hmN(left) + ' ₺</em> kaldı, %' + Math.min(99, Math.round(j.bal / j.goal * 100)) + ' doldu' : '<em>Hedefe ulaştınız 🎉</em>')
+    : 'Hedef yok, biriktikçe dolar. Bu ay <em>+' + hmN(j.month) + ' ₺</em>';
+  gid("kbWho").innerHTML = HM_WHO.map(function(w){
+    return '<button aria-pressed="' + (hm.jWho === w.p) + '" onclick="hmJWho(\'' + w.p + '\')">' + w.emoji + ' ' + escapeHtml(w.name) + '</button>';
+  }).join("");
+  var custom = KB_AMTS.indexOf(hm.jAmt) < 0;
+  gid("kbAmts").innerHTML = KB_AMTS.map(function(v){
+    return '<button aria-pressed="' + (hm.jAmt === v) + '" onclick="hmJAmt(' + v + ')">' + hmN(v) + '</button>';
+  }).join("") + '<button aria-pressed="' + custom + '" onclick="hmJOther()">' + (custom ? hmN(hm.jAmt) : 'Diğer') + '</button>';
+  var tx = hmJarTx(j.id).slice(0, 8);
+  gid("kbHist").innerHTML = tx.length ? tx.map(function(t){
+    var w = hmWho(t.who), out = t.amt < 0;
+    return '<div class="kbrow"><div class="kbav">' + w.emoji + '</div><div class="t">' + escapeHtml(w.name) + '<small>' +
+      (t.note ? escapeHtml(t.note) + ', ' : '') + (t.ts ? dayLabel(dayKey(t.ts)) : '') + '</small></div><b class="' + (out ? 'out' : 'in') + '">' +
+      (out ? '−' : '+') + hmN(Math.abs(t.amt)) + ' ₺</b></div>';
+  }).join("") : '<div class="kbempty">Henüz hareket yok, ilk parayı atın 🪙</div>';
+}
+function jarPut(who, amt){
+  var j = hmJarOf(hm.jar); if(!j) return;
+  amt = +amt;
+  if(!(amt > 0)){ alert("Önce bir tutar seçin 🙂"); return; }
+  var before = j.bal, reached = j.goal > 0 && before < j.goal && before + amt >= j.goal;
+  op("home/jarTx/" + j.id + "/" + rid("x"), { who: who === "p1" ? "p1" : "p2", amt: amt, ts: Date.now() });
+  if(typeof kbAdd === "function") kbAdd(amt, before, hmWho(who).name);
+  if(reached) setTimeout(kbGoal, hmCalm() || typeof requestAnimationFrame !== "function" ? 0 : 1400);
+}
+function jarTake(amt){
+  var j = hmJarOf(hm.jar); if(!j) return;
+  amt = +amt;
+  if(!(amt > 0)){ alert("Önce bir tutar seçin 🙂"); return; }
+  if(amt > j.bal + 0.005){ alert("Kumbarada o kadar yok 🙂 (" + hmN(j.bal) + " ₺ var)"); return; }
+  op("home/jarTx/" + j.id + "/" + rid("x"), { who: hm.jWho, amt: -amt, ts: Date.now(), note: "Kumbaradan çekildi" });
+  if(typeof kbTake === "function") kbTake(amt, j.bal);
+}
+function kbGoal(){
+  var j = hmJarOf(hm.jar); if(!j) return;
+  gid("kbCeTxt").innerHTML = escapeHtml(j.name) + " için " + hmN(j.goal) + " ₺ biriktirdiniz.<br>" + NAMES_TXT;
+  gid("kbCele").classList.add("open");
+  if(!hmCalm()) confetti(true);
+}
+function closeKbCele(){ gid("kbCele").classList.remove("open"); }
+function jarBuy(){
+  closeKbCele();
+  var j = hmJarOf(hm.jar); if(!j) return;
+  var it = j.itemId ? hmRaw(j.itemId) : null;
+  if(it && it.status !== "bought") openItem(j.itemId, { bought:true, jar:j.id });
+  else openItem(null, { bought:true, jar:j.id, name:j.name, price:j.bal });
+}
+hmJarCoverFor = function(price){
+  var e = hm.edit; if(!e) return 0;
+  if(e.jar) return Math.max(0, Math.min(hmJarBal(e.jar), price));
+  var raw = e.id ? hmRaw(e.id) : null;
+  return raw && raw.jarId ? Math.min(price, hmNum(raw.jarCover)) : 0;
+};
+function hmBeforeSave(id, rec, old, e){
+  if(old.status === "bought" && old.jarId && rec.status !== "bought"){
+    hmOnRemove(id, old, "todo"); delete rec.jarId; delete rec.jarCover;
+  }
+  if(e.jar && rec.status === "bought"){
+    e.cover = hmJarCoverFor(rec.price);
+    if(e.cover > 0){ rec.jarId = e.jar; rec.jarCover = e.cover; }
+  }
+}
+function hmAfterSave(id, rec, e){
+  if(e.jar && e.cover > 0){
+    op("home/jarTx/" + e.jar + "/" + rid("x"), { who: hm.jWho, amt: -e.cover, ts: Date.now(), note: "🛍️ " + rec.name + " alındı" });
+    if(hmJarBal(e.jar) <= 0.005){ op("home/jars/" + e.jar + "/archived", true); op("home/jars/" + e.jar + "/doneTs", Date.now()); }
+  }
+  if(typeof hmUploadPending === "function") hmUploadPending(id, e);
+}
+function hmOnRemove(id, it, mode){
+  if(it.status !== "bought" || !it.jarId || !(hmNum(it.jarCover) > 0)) return;
+  op("home/jarTx/" + it.jarId + "/" + rid("x"), { who: hm.jWho, amt: hmNum(it.jarCover), ts: Date.now(), note: "↩️ " + it.name + " iade" });
+  op("home/jars/" + it.jarId + "/archived", null);
+  op("home/jars/" + it.jarId + "/doneTs", null);
+  if(mode === "todo"){ op("home/items/" + id + "/jarId", null); op("home/items/" + id + "/jarCover", null); }
+}
+
+function openJarNew(id){
+  var j = id ? hmJarOf(id) : null;
+  hm.jarEdit = j ? j.id : null;
+  gid("jTitle").textContent = j ? "🫙 Kumbarayı düzenle" : "🫙 Yeni kumbara";
+  gid("jName").value = j ? j.name : "";
+  gid("jEmoji").value = j ? j.emoji : "🫙";
+  gid("jGoal").value = j && j.goal ? hmPriceStr(j.goal) : "";
+  var opts = '<option value="">Bağlama</option>';
+  hmItems().forEach(function(it){
+    if(it.status === "todo" || (j && j.itemId === it.id))
+      opts += '<option value="' + it.id + '">' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + ' · ~' + hmN(it.price) + '</option>';
+  });
+  gid("jItem").innerHTML = opts;
+  gid("jItem").value = j && j.itemId ? j.itemId : "";
+  gid("jArch").style.display = j && !j.archived ? "" : "none";
+  openSh("sheet-jar");
+}
+function saveJar(){
+  var name = gid("jName").value.trim();
+  if(!name){ alert("Kumbaraya bir ad verin 🙂"); return; }
+  var id = hm.jarEdit || rid("j"), old = (hmData().jars || {})[id] || {};
+  var rec = { name:name, emoji: gid("jEmoji").value.trim() || "🫙", goal: Math.max(0, hmAmt(gid("jGoal").value)), ts: old.ts || Date.now() };
+  if(gid("jItem").value) rec.itemId = gid("jItem").value;
+  if(old.archived) rec.archived = true;
+  if(old.doneTs) rec.doneTs = old.doneTs;
+  op("home/jars/" + id, rec);
+  closeSheets();
+  openJar(id);
+}
+function jarArchive(){
+  var j = hmJarOf(hm.jarEdit || hm.jar); if(!j) return;
+  if(!confirm("\"" + j.name + "\" arşive kaldırılsın mı?" + (j.bal > 0 ? "\nİçindeki " + hmN(j.bal) + " ₺ kayıtlarda kalır." : ""))) return;
+  op("home/jars/" + j.id + "/archived", true);
+  op("home/jars/" + j.id + "/doneTs", Date.now());
+  closeSheets();
 }
 function openSh(id){ gid("sheetBg").classList.add("open"); gid(id).classList.add("open"); }
 function showToast(msg){
@@ -3483,6 +3835,7 @@ function renderCalendar(items){
 
 function render(){
   if(hm.open) renderHome();
+  if(hm.jarOpen) renderJar();
   var trip = currentTrip();
   document.getElementById("tripName").textContent = typeInfo(tripType(trip)).emoji + " " + (trip.meta.name || "Defter");
 

@@ -480,3 +480,182 @@ test("reduced motion: kutlama konfetisiz ama metin aynı", async () => {
   assert.ok(n > 0);
   a.ctx.confetti = orig;
 });
+
+/* ---------------- Görev 5: kumbara verisi ---------------- */
+
+const DEC = ts("2026-12-05T12:00:00+03:00"), NOV = ts("2026-11-20T12:00:00+03:00");
+const JARS = {
+  j1: { name: "Kenara", emoji: "🫙", goal: 0, ts: 1 },
+  j2: { name: "Bulaşık makinesi", emoji: "🍽️", goal: 22000, itemId: "h3", ts: 2 }
+};
+const BULASIK = { name: "Bulaşık makinesi", room: "mutfak", status: "todo", price: 22000, ts: 3 };
+function jarHome(bal2, extra){
+  return Object.assign({ jars: clone(JARS), items: { h3: clone(BULASIK) },
+    jarTx: bal2 ? { j2: { x1: { who: "p2", amt: bal2, ts: DEC } } } : {} }, extra || {});
+}
+function txOf(a, j){ return Object.values(clone(((a.fb.server.app.home || {}).jarTx || {})[j] || {})); }
+
+test("kumbaraya at / çek: bakiye, çekme bakiyeyi aşamaz, 0 ve eksi reddedilir", async () => {
+  const a = await homeApp(jarHome());
+  a.ctx.openJar("j1");
+  assert.ok(a.el("kb").classList.contains("open"));
+  a.ctx.jarPut("p2", 1500);
+  a.ctx.jarPut("p1", 5000);
+  await a.settle();
+  assert.equal(a.ctx.hmJarBal("j1"), 6500);
+  assert.match(a.fb.writes[a.fb.writes.length - 1].path, /^app\/home\/jarTx\/j1\/x\d+$/);
+  a.ctx.jarTake(10000);
+  assert.match(a.alerts[a.alerts.length - 1], /o kadar yok/);
+  a.ctx.jarTake(2000);
+  await a.settle();
+  assert.equal(a.ctx.hmJarBal("j1"), 4500);
+  const tx = a.ctx.hmJarTx("j1");
+  assert.equal(tx[0].amt, -2000); assert.equal(tx[0].who, "p2");
+  const n = a.alerts.length;
+  a.ctx.jarPut("p2", 0); a.ctx.jarPut("p2", -5); a.ctx.jarTake(0);
+  assert.equal(a.alerts.length, n + 3);
+  assert.equal(a.ctx.hmJarBal("j1"), 4500);
+  assert.ok(strip(a.html("kbTot")).includes("4.500"));
+  assert.match(strip(a.html("kbHist")), /Buket.*−2\.000/);
+});
+
+test("hedef kutlaması geçişte tam bir kez", async () => {
+  const a = await homeApp(jarHome());
+  a.ctx.openJar("j2");
+  a.ctx.jarPut("p2", 20000); a.runTimeouts();
+  assert.ok(!a.el("kbCele").classList.contains("open"));
+  assert.match(strip(a.html("kbSub")), /Hedefe 2\.000 ₺ kaldı, %91 doldu/);
+  a.ctx.jarPut("p1", 2000); a.runTimeouts();
+  assert.ok(a.el("kbCele").classList.contains("open"));
+  assert.match(strip(a.html("kbSub")), /Hedefe ulaştınız/);
+  a.ctx.closeKbCele();
+  a.ctx.jarPut("p1", 500); a.runTimeouts();
+  assert.ok(!a.el("kbCele").classList.contains("open"));
+});
+
+test("hedefsiz kumbara: 'Hedef yok' ve sadece bu ayın girişleri", async () => {
+  const a = await homeApp(jarHome(0, { jarTx: { j1: {
+    x1: { who: "p1", amt: 1000, ts: NOV }, x2: { who: "p2", amt: 500, ts: DEC }, x3: { who: "p2", amt: -200, ts: DEC }, x4: { who: "p2", amt: "bozuk", ts: DEC } } } }));
+  a.ctx.openJar("j1");
+  assert.equal(a.ctx.hmJarBal("j1"), 1300);
+  assert.match(strip(a.html("kbSub")), /Hedef yok.*Bu ay \+500 ₺/);
+  assert.equal(a.ctx.hmJarTx("j1").length, 3);
+});
+
+test("kumbaradan alma: fiyat = bakiye → kumbara arşiv, taksit yok, harcamaya tam fiyat", async () => {
+  const a = await homeApp(jarHome(22000));
+  a.ctx.openJar("j2");
+  a.ctx.jarBuy();
+  assert.ok(a.el("sheet-item").classList.contains("open"));
+  assert.match(a.html("iStatus"), /class="sel"[^>]*>✓ Aldık/);
+  assert.equal(a.el("iPrice").value, "22.000");
+  a.ctx.itemCalc();
+  assert.match(strip(a.html("iCalc")), /Kumbaradan 22\.000 TL/);
+  a.ctx.saveItem();
+  await a.settle();
+  const it = homeItemsOf(a).h3;
+  assert.equal(it.status, "bought"); assert.equal(it.jarId, "j2"); assert.equal(it.jarCover, 22000);
+  assert.equal(a.ctx.hmMonths().length, 0);
+  assert.equal(a.ctx.hmTotals().spent, 22000);
+  assert.equal(a.ctx.hmJarBal("j2"), 0);
+  assert.equal(a.data().home.jars.j2.archived, true);
+  assert.ok(txOf(a, "j2").some(t => t.amt === -22000 && /Bulaşık makinesi alındı/.test(t.note)));
+});
+
+test("fiyat > bakiye → kalan taksitlenir (30.000, bakiye 22.000, 2 taksit → aylık 4.000)", async () => {
+  const a = await homeApp(jarHome(22000));
+  a.ctx.openJar("j2");
+  a.ctx.jarBuy();
+  fillItem(a, { price: "30.000", inst: 2, month: "2026-12" });
+  a.ctx.itemCalc();
+  const c = strip(a.html("iCalc"));
+  assert.ok(c.includes("22.000") && c.includes("4.000"), c);
+  a.ctx.saveItem();
+  await a.settle();
+  assert.equal(homeItemsOf(a).h3.jarCover, 22000);
+  okNear(a.ctx.hmDue("2026-12"), 4000);
+  okNear(a.ctx.hmTotals().remaining, 8000);
+  assert.equal(a.ctx.hmTotals().spent, 30000);
+  assert.equal(a.data().home.jars.j2.archived, true);
+});
+
+test("bakiye > fiyat → sadece fiyat çekilir, kumbara açık kalır", async () => {
+  const a = await homeApp(jarHome(25000));
+  a.ctx.openJar("j2");
+  a.ctx.jarBuy();
+  a.ctx.saveItem();
+  await a.settle();
+  assert.equal(homeItemsOf(a).h3.jarCover, 22000);
+  assert.equal(a.ctx.hmJarBal("j2"), 3000);
+  assert.ok(!a.data().home.jars.j2.archived);
+});
+
+test("kumbaradan alınan ürün alınacağa dönünce veya silinince kumbaraya iade", async () => {
+  const a = await homeApp(jarHome(22000));
+  a.ctx.openJar("j2"); a.ctx.jarBuy(); a.ctx.saveItem();
+  await a.settle();
+  a.ctx.toggleItem("h3");
+  await a.settle();
+  const it = homeItemsOf(a).h3;
+  assert.equal(it.status, "todo"); assert.equal(it.jarId, undefined); assert.equal(it.jarCover, undefined);
+  assert.equal(a.ctx.hmJarBal("j2"), 22000);
+  assert.ok(!a.data().home.jars.j2.archived);
+  assert.ok(txOf(a, "j2").some(t => t.amt === 22000 && /iade/.test(t.note)));
+  // tekrar al, sonra sil
+  a.ctx.openJar("j2"); a.ctx.jarBuy(); a.ctx.saveItem();
+  await a.settle();
+  assert.equal(a.ctx.hmJarBal("j2"), 0);
+  a.ctx.openItem("h3"); a.ctx.delItem();
+  await a.settle();
+  assert.equal(homeItemsOf(a).h3, undefined);
+  assert.equal(a.ctx.hmJarBal("j2"), 22000);
+});
+
+test("bağlı ürün yoksa kumbara adı ve bakiyesiyle yeni ürün açılır", async () => {
+  const a = await homeApp(jarHome(0, { jarTx: { j1: { x1: { who: "p1", amt: 7000, ts: DEC } } } }));
+  a.ctx.openJar("j1"); a.ctx.jarBuy();
+  assert.equal(a.el("iName").value, "Kenara");
+  assert.equal(a.el("iPrice").value, "7.000");
+  fillItem(a, { name: "Kahve makinesi" });
+  a.ctx.saveItem();
+  await a.settle();
+  const it = Object.values(homeItemsOf(a)).find(i => i.name === "Kahve makinesi");
+  assert.equal(it.jarId, "j1"); assert.equal(it.jarCover, 7000);
+});
+
+test("yeni kumbara, düzenleme ve arşiv: raftan kalkar, geçmiş durur", async () => {
+  const a = await homeApp(jarHome(5000));
+  a.ctx.openJarNew();
+  a.el("jName").value = "  "; a.ctx.saveJar();
+  assert.match(a.alerts[a.alerts.length - 1], /ad/i);
+  a.el("jName").value = "Balayı"; a.el("jEmoji").value = "✈️"; a.el("jGoal").value = "60.000";
+  a.ctx.saveJar();
+  await a.settle();
+  const [id, j] = Object.entries(clone(a.data().home.jars)).find(([, v]) => v.name === "Balayı");
+  assert.equal(j.goal, 60000); assert.equal(j.emoji, "✈️");
+  assert.ok(a.el("kb").classList.contains("open"));
+  assert.ok(strip(a.html("kbShelf")).includes("Balayı"));
+  a.ctx.openJarNew(id);
+  assert.equal(a.el("jGoal").value, "60.000");
+  a.el("jGoal").value = ""; a.ctx.saveJar();
+  await a.settle();
+  assert.equal(a.data().home.jars[id].goal, 0);
+  a.ctx.openJar("j2");
+  a.ctx.jarArchive();
+  await a.settle();
+  assert.ok(!a.ctx.hmJars().some(x => x.id === "j2"));
+  assert.ok(a.ctx.hmJars(true).some(x => x.id === "j2"));
+  assert.equal(a.ctx.hmJarTx("j2").length, 1);
+  assert.ok(!strip(a.html("kbShelf")).includes("Bulaşık"));
+});
+
+test("ana ekranda kumbara şeridi ve 'Kumbarada' toplamı", async () => {
+  const a = await homeApp(jarHome(14500, { items: { h1: clone(TV), h3: clone(BULASIK) },
+    jarTx: { j1: { x1: { who: "p1", amt: 3000, ts: DEC } }, j2: { x1: { who: "p2", amt: 14500, ts: DEC } } } }));
+  a.ctx.openHome();
+  const top = strip(a.html("hmTotal"));
+  assert.match(top, /Kumbarada 17\.500/);
+  const jars = strip(a.html("hmJars"));
+  assert.ok(jars.includes("Kenara") && jars.includes("Bulaşık makinesi") && jars.includes("Yeni kumbara"), jars);
+  assert.match(a.html("hmJars"), /openJar\('j2'\)/);
+});
