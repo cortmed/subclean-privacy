@@ -399,3 +399,84 @@ test("geçersiz ad veya fiyat kaydedilmez", async () => {
   assert.equal(Object.keys(homeItemsOf(a)).length, 0);
   assert.ok(a.el("sheet-item").classList.contains("open"));
 });
+
+/* ---------------- Görev 4: Ödedim ve kutlama ---------------- */
+
+test("tek kişi öder → ay yarım + küçük kutlama; ikisi öder → ödendi + tam ekran kutlama", async () => {
+  const a = await homeApp({ items: { h1: TV, h2: BUZ } });
+  a.ctx.openHome();
+  a.ctx.hmPay("2026-12", "p2");
+  await a.settle();
+  const w = a.fb.writes[a.fb.writes.length - 1];
+  assert.equal(w.path, "app/home/pays/2026-12/p2");
+  okNear(w.value.amt, 5833.33);
+  assert.ok(w.value.ts >= NOW);
+  assert.equal(a.ctx.hmMState("2026-12"), "half");
+  assert.match(a.text("toast"), /Buket kendi payını ödedi 💕 sıra Ahmed'de/);
+  assert.ok(!a.el("hmCele").classList.contains("open"));
+  a.ctx.hmPay("2026-12", "p1");
+  await a.settle();
+  assert.equal(a.fb.writes[a.fb.writes.length - 1].path, "app/home/pays/2026-12/p1");
+  assert.equal(a.ctx.hmMState("2026-12"), "paid");
+  assert.ok(a.el("hmCele").classList.contains("open"));
+  assert.match(a.text("hmCeTitle"), /Aralık 2026 tamam/);
+  assert.ok(a.text("hmCeRest").includes(tl(90000 - 11666.67)), a.text("hmCeRest"));
+  assert.match(a.html("hmPeople"), /hmUnpay\('2026-12','p2'\)/);
+});
+
+test("Ahmed önce öderse sıra Buket'te", async () => {
+  const a = await homeApp({ items: { h1: TV } });
+  a.ctx.hmPay("2026-12", "p1");
+  assert.match(a.text("toast"), /Ahmed kendi payını ödedi 💕 sıra Buket'te/);
+});
+
+test("ödenmiş aya yeni taksit eklenince yarım olur, ikinci Ödedim tamamlar", async () => {
+  const a = await homeApp({ items: { h1: TV } });
+  a.ctx.hmPay("2026-12", "p1"); a.ctx.hmPay("2026-12", "p2");
+  await a.settle();
+  a.ctx.closeHmCele && a.ctx.closeHmCele();
+  assert.equal(a.ctx.hmMState("2026-12"), "paid");
+  a.ctx.op("home/items/h2", clone(BUZ));
+  await a.settle();
+  assert.equal(a.ctx.hmPState("2026-12", "p1"), "half");
+  assert.equal(a.ctx.hmMState("2026-12"), "half");
+  okNear(a.ctx.hmTotals().remaining, 90000 - 6666.67);
+  a.ctx.hmPay("2026-12", "p1");
+  await a.settle();
+  okNear(a.ctx.hmPaid("2026-12", "p1"), 5833.33);
+  assert.equal(a.ctx.hmPState("2026-12", "p1"), "paid");
+});
+
+test("Ödedim geri alma onaylı; reddedilirse değişmez", async () => {
+  const a = await homeApp({ items: { h1: TV }, pays: { "2026-12": { p2: { ts: 1, amt: 3333.34 } } } });
+  a.ctx.__confirm = false;
+  a.ctx.hmUnpay("2026-12", "p2");
+  await a.settle();
+  assert.equal(a.ctx.hmPState("2026-12", "p2"), "paid");
+  a.ctx.__confirm = true;
+  a.ctx.hmUnpay("2026-12", "p2");
+  await a.settle();
+  assert.equal(a.ctx.hmPState("2026-12", "p2"), "none");
+  assert.match(a.confirms[a.confirms.length - 1], /Aralık 2026.*Buket/);
+});
+
+test("geçmiş ödenmemiş ay kırmızı kalır ve varsayılan seçili ay olur", async () => {
+  const a = await homeApp({ items: { h1: TV } });
+  a.setNow(ts("2027-01-15T12:00:00+03:00"));
+  a.ctx.openHome();
+  assert.match(a.html("hmStrip"), /class="mo late sel"[^>]*data-m="2026-12"/);
+  assert.match(a.html("hmStrip"), /class="mo now"[^>]*data-m="2027-01"/);
+});
+
+test("reduced motion: kutlama konfetisiz ama metin aynı", async () => {
+  const a = await homeApp({ items: { h1: TV } });
+  a.ctx.matchMedia = () => ({ matches: true });
+  let n = 0; const orig = a.ctx.confetti; a.ctx.confetti = function(){ n++; };
+  a.ctx.hmPay("2026-12", "p1"); a.ctx.hmPay("2026-12", "p2");
+  assert.equal(n, 0);
+  assert.ok(a.el("hmCele").classList.contains("open"));
+  a.ctx.matchMedia = () => ({ matches: false });
+  a.ctx.hmUnpay("2026-12", "p2"); a.ctx.hmPay("2026-12", "p2");
+  assert.ok(n > 0);
+  a.ctx.confetti = orig;
+});

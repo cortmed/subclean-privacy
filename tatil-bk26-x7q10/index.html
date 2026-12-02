@@ -497,7 +497,7 @@ html[data-theme=nisan] .hmtop{background:linear-gradient(150deg,#8f3b5e 0%,#b454
 .hmstrip .mo.now{border-color:var(--teal);}
 .hmstrip .mo.sel{box-shadow:0 0 0 3px var(--teal-light); border-color:var(--teal);}
 .hmpeople{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;}
-.hmpeople .none{grid-column:1/-1; text-align:center; color:var(--muted); font-size:14px; padding:10px;}
+.hmpeople .hmnone{grid-column:1/-1; text-align:center; color:var(--muted); font-size:14px; padding:10px;}
 .hmbp{border-radius:16px; padding:12px 10px; text-align:center; background:var(--teal-light); color:var(--ink);}
 html[data-theme=gece] .hmbp{background:#16243a;}
 .hmbp.paid{background:var(--okbg);}
@@ -564,7 +564,26 @@ html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98)
   background:linear-gradient(135deg,var(--hmdue),var(--teal-light)); color:var(--ink);}
 .hmcalc:empty{display:none;}
 .hmcalc b{font-size:15.5px;}
-@media (prefers-reduced-motion: reduce){ .hm.open{animation:none;} .hmpbar i{transition:none;} }
+.hmcele{position:fixed; inset:0; z-index:500; display:none; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:30px; color:#fff; overflow:hidden;
+  background:radial-gradient(circle at 50% 40%,#d98aa5 0%,#b4547a 45%,#6e2a49 100%);}
+.hmcele.open{display:flex; animation:hmcin .4s ease both;}
+@keyframes hmcin{from{opacity:0; transform:scale(.96);}}
+.hmcele .e{font-size:80px; animation:hmpop 1.4s ease-in-out infinite;}
+@keyframes hmpop{0%,100%{transform:scale(1) rotate(-4deg);} 50%{transform:scale(1.15) rotate(4deg);}}
+.hmcele h2{font-size:28px; margin:10px 0 6px; font-weight:850;}
+.hmcele p{opacity:.92; font-size:15px; line-height:1.6;}
+.hmcele .pill{margin-top:20px; background:rgba(255,255,255,.18); border-radius:16px; padding:12px 16px; font-size:13px;
+  width:100%; max-width:340px;}
+.hmcele .pill b{display:block; font-size:24px; margin-top:2px; font-variant-numeric:tabular-nums;}
+.hmcele .both{margin-top:14px; display:flex; gap:8px; width:100%; max-width:340px;}
+.hmcele .both span{flex:1; background:rgba(255,255,255,.95); color:#166534; border-radius:12px; padding:9px; font-size:13px; font-weight:800;}
+.hmcele button{margin-top:22px; border:0; border-radius:14px; padding:13px 26px; font-weight:800; font-size:15px;
+  background:#fff; color:#8f3b5e; cursor:pointer;}
+.hmcele .fall{position:absolute; top:-30px; font-size:20px; animation:hmfall linear infinite;}
+@keyframes hmfall{to{transform:translateY(110vh) rotate(360deg);}}
+@media (prefers-reduced-motion: reduce){ .hm.open{animation:none;} .hmpbar i{transition:none;}
+  .hmcele.open, .hmcele .e{animation:none;} .hmcele .fall{display:none;} }
 </style>
 </head>
 <body>
@@ -836,6 +855,20 @@ html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98)
   <button class="primary" onclick="saveItem()">Kaydet</button>
   <button class="ghost danger" id="iDel" style="display:none" onclick="delItem()">Ürünü sil</button>
   <button class="ghost" onclick="closeSheets()">Vazgeç</button>
+</div>
+
+<div class="hmcele" id="hmCele" onclick="closeHmCele()">
+  <span class="fall" style="left:8%;animation-duration:3.2s">💗</span>
+  <span class="fall" style="left:26%;animation-duration:4.1s;animation-delay:.6s">✨</span>
+  <span class="fall" style="left:44%;animation-duration:3.6s;animation-delay:1.2s">🏠</span>
+  <span class="fall" style="left:62%;animation-duration:4.4s;animation-delay:.3s">💛</span>
+  <span class="fall" style="left:80%;animation-duration:3.4s;animation-delay:.9s">✨</span>
+  <div class="e">🏡</div>
+  <h2 id="hmCeTitle"></h2>
+  <p>İkiniz de bu ayın taksidini ödediniz.<br>Yuvanıza bir adım daha 💕</p>
+  <div class="pill">Kalan toplam borç<b id="hmCeRest"></b></div>
+  <div class="both"><span>👰 Buket ✓</span><span>🤵 Ahmed ✓</span></div>
+  <button>Harika 💕</button>
 </div>
 
 <div class="cele" id="cele" onclick="closeCele()">
@@ -2258,7 +2291,7 @@ function hmPayCard(months){
   }).join("");
   gid("hmSelName").textContent = hmMonthName(sel);
   var share = hmShare(sel);
-  if(!(share > 0)){ gid("hmPeople").innerHTML = '<div class="none">Bu ay taksit yok 🎈</div>'; return; }
+  if(!(share > 0)){ gid("hmPeople").innerHTML = '<div class="hmnone">Bu ay taksit yok 🎈</div>'; return; }
   gid("hmPeople").innerHTML = HM_WHO.map(function(w){
     var st = hmPState(sel, w.p), pd = hmPaid(sel, w.p), arg = "'" + sel + "','" + w.p + "'";
     var btn, extra = "";
@@ -2307,7 +2340,7 @@ function hmItemRow(it){
   var amt, mini = "";
   if(it.status === "bought"){
     var mo = hmMonthly(it), pc = hmItemPaidCount(it), done = !(mo > 0) || pc >= it.inst;
-    amt = '<div class="am">' + hmN(it.price) + '<small>' + (done ? '<span class="hmtag">kapandı</span>' : hmN(mo) + '/ay') + '</small></div>';
+    amt = '<div class="am">' + hmN(it.price) + '<small>' + (done ? '<span class="hmtag">kapandı</span>' : it.inst > 1 ? hmN(mo) + '/ay' : 'tek ödeme') + '</small></div>';
     if(!done && it.inst > 1) mini = '<div class="hmmini"><i style="width:' + Math.round(pc / it.inst * 100) + '%"></i></div>';
   } else amt = '<div class="am todo">~' + hmN(it.price) + '</div>';
   return '<div class="hmit" onclick="openItem(\'' + it.id + '\')">' +
@@ -2338,6 +2371,35 @@ function hmRoomsList(items){
   hmShow("hmRoomsRow", true);
   gid("hmRoomsRow").innerHTML = row;
   gid("hmList").innerHTML = list;
+}
+
+/* ---------------- Yuvamız: Ödedim ---------------- */
+function hmCalm(){
+  try{ return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){ return false; }
+}
+function hmWho(p){ return p === "p1" ? HM_WHO[1] : HM_WHO[0]; }
+function hmPay(m, p){
+  var sh = hmShare(m);
+  if(!(sh > 0)) return;
+  op("home/pays/" + m + "/" + p, { ts: Date.now(), amt: sh });
+  var o = p === "p1" ? "p2" : "p1", me = hmWho(p), ot = hmWho(o);
+  if(hmPState(m, o) === "paid"){
+    gid("hmCeTitle").textContent = hmMonthName(m) + " tamam! 🎉";
+    gid("hmCeRest").textContent = fmt(hmTotals().remaining);
+    var c = gid("hmCele");
+    c.classList.remove("open"); void c.offsetWidth; c.classList.add("open");
+    if(!hmCalm()) confetti(true);
+    clearTimeout(hm.celeT);
+    hm.celeT = setTimeout(closeHmCele, 6000);
+  } else {
+    if(!hmCalm()) confetti(true);
+    showToast(me.emoji + " " + me.name + " kendi payını ödedi 💕 sıra " + ot.name + (ot.p === "p1" ? "'de" : "'te"));
+  }
+}
+function closeHmCele(){ var c = gid("hmCele"); if(c) c.classList.remove("open"); }
+function hmUnpay(m, p){
+  if(!confirm(hmMonthName(m) + " için " + hmWho(p).name + " ödemesi geri alınsın mı?")) return;
+  op("home/pays/" + m + "/" + p, null);
 }
 
 /* ---------------- Yuvamız: ürün sayfası ---------------- */
