@@ -40,7 +40,16 @@ trips/{id}:
   plans/{id}:    { desc, cat, amt, due:"YYYY-MM-DD", dep:bool, created }  // ödeme planı (kalan ödemeler)
   catBudgets:    { <catId>: number }
   todos/{id}:    { text, done, ts, doneTs }                           // hazırlık listesi
+home/                                                                 // Yuvamız (ev eşyası, taksit, kumbara)
+  items/{id}:    { name, room, status:"bought"|"todo", price, inst, firstMonth:"YYYY-MM", ts, note?, files?, jarId?, jarCover?,
+                   done?: { ts, kind } }      // done: son taksit bitince BİR KEZ yazılır, düzenlemede korunur
+  pays/{YYYY-MM}/{p1|p2}: { ts, amt }
+  jars/{id}:     { name, emoji, goal, ts, itemId?, due?:"YYYY-MM", archived?, doneTs? }   // due: hedef tarihi
+  jarTx/{jarId}/{id}: { who, amt (± ), ts, note? }
+  fileMeta/{fid}: { item, name, type, size, ts }   // dosyanın kendisi app/ dışında: files/{fid}
 ```
+
+Cihaza özel (`localStorage`): `hmCeleSeen` — bu telefonda gösterilmiş son taksit kutlamaları (ürün kimlikleri).
 
 - `p1 = Ahmed`, `p2 = Buket` (veri kimlikleri; **değiştirme**). Gösterimde her yerde **önce Buket, sonra Ahmed**.
 - Defter türleri (`TYPES`): `tatil` 🏖️, `dugun` 💍 ("Nişan & Nikah"), `evkur` 🏠 ("Ev kurulumu"), `genel` 📒.
@@ -80,3 +89,8 @@ toplam + bütçe halkası → kim kime borçlu (ödeştik, hesap paneli) → öd
 (`renderTodos`) → bohça (`renderBohca`, başlıktaki 🎁 buraya kaydırır) → günlük grafik → takvim → genel özet
 (karne, rewind) → kategoriler + kategori bütçesi (`renderCats`) → masraf analizi (`renderAnalysis`) → masraf listesi.
 Rewind: `rwTripCards`, `rwAllCards`, `rwNisanCards` (14 Kasım'dan sonra açılır). Fiş tarama: Tesseract (`scanReceipt`).
+Yuvamız kutlamaları: bir ürünün tüm taksitleri ödenince (`hmIsDone`) `hmCeleRun` → büyük sahne (`HP_SCENES`/`HP_PLAY`:
+sahne, perde, yolculuk, gece; sırayla döner), havai fişek "Harika"ya basılana kadar sürer, arka planda durur.
+Her ay "Ödedim": `hmPayFx` (kalpler, aya uçan para, ikisi de ödeyince ay altın + "Ay tamam" kartı; o ay ürün bitiyorsa
+kart yerine büyük kutlama). Kumbara hedef tarihi: `hmJarPlan` ("… sonuna kadar ayda X ₺"). Fişleri indir: `hmDownloadFiles`
+(Ayarlar, zip: `hmZip` STORE + UTF-8 adlar).
