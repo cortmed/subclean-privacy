@@ -286,3 +286,116 @@ test("Yuvamız açıkken op sonrası ekran güncellenir; eski veri değişmez", 
   const s = a.fb.server.app;
   assert.deepEqual(clone({ trips: s.trips, events: s.events, bohca: s.bohca, activeTrip: s.activeTrip }), before);
 });
+
+/* ---------------- Görev 3: ürün ekle / düzenle ---------------- */
+
+function homeItemsOf(a){ return clone((a.fb.server.app.home || {}).items || {}); }
+function fillItem(a, f){
+  if(f.status) a.ctx.hmSetStatus(f.status);
+  if(f.name !== undefined) a.el("iName").value = f.name;
+  if(f.price !== undefined) a.el("iPrice").value = f.price;
+  if(f.inst !== undefined) a.el("iInst").value = String(f.inst);
+  if(f.month !== undefined) a.el("iMonth").value = f.month;
+  if(f.note !== undefined) a.el("iNote").value = f.note;
+  if(f.room) a.ctx.hmSetRoom(f.room);
+}
+
+test("ürün ekleme: '60.000' + 9 taksit → doğru kayıt ve canlı hesap", async () => {
+  const a = await homeApp();
+  a.ctx.openHome();
+  a.ctx.openItem();
+  assert.ok(a.el("sheet-item").classList.contains("open"));
+  fillItem(a, { status: "bought", name: "Televizyon", price: "60.000", inst: 9, month: "2026-12", note: "garanti 2 yıl" });
+  a.ctx.itemCalc();
+  const c = strip(a.html("iCalc"));
+  assert.ok(c.includes("6.666,67") && c.includes("3.333,33") && c.includes("Ağustos 2027"), c);
+  a.ctx.saveItem();
+  await a.settle();
+  const items = Object.values(homeItemsOf(a));
+  assert.equal(items.length, 1);
+  const it = items[0];
+  assert.equal(it.name, "Televizyon"); assert.equal(it.price, 60000); assert.equal(it.inst, 9);
+  assert.equal(it.firstMonth, "2026-12"); assert.equal(it.status, "bought"); assert.equal(it.room, "salon");
+  assert.equal(it.note, "garanti 2 yıl");
+  assert.ok(it.ts >= NOW && it.boughtTs >= NOW);
+  assert.ok(!a.el("sheet-item").classList.contains("open"));
+  assert.ok(strip(a.html("hmTotal")).includes(tl(60000)));
+});
+
+test("ay seçici bu aydan başlar, geçmiş ay sunmaz", async () => {
+  const a = await homeApp();
+  a.ctx.openItem();
+  const vals = [...a.html("iMonth").matchAll(/value="(\d{4}-\d{2})"/g)].map(m => m[1]);
+  assert.equal(vals[0], "2026-12");
+  assert.ok(!vals.includes("2026-11"));
+  assert.ok(vals.length >= 12);
+});
+
+test("alınacak ürün: taksit alanları gizli; tik → Aldık modunda açılır, tahmini fiyat dolu", async () => {
+  const a = await homeApp();
+  a.ctx.openItem();
+  fillItem(a, { status: "todo", name: "Koltuk", price: "45000", room: "salon" });
+  assert.equal(a.el("iBoughtOnly").style.display, "none");
+  a.ctx.saveItem();
+  await a.settle();
+  const [id, rec] = Object.entries(homeItemsOf(a))[0];
+  assert.equal(rec.status, "todo");
+  assert.equal(rec.firstMonth, undefined);
+  a.ctx.toggleItem(id);
+  assert.ok(a.el("sheet-item").classList.contains("open"));
+  assert.match(a.html("iStatus"), /class="sel"[^>]*>✓ Aldık/);
+  assert.equal(a.el("iPrice").value, "45.000");
+  fillItem(a, { inst: 3, month: "2027-01" });
+  a.ctx.saveItem();
+  await a.settle();
+  const r2 = homeItemsOf(a)[id];
+  assert.equal(r2.status, "bought"); assert.equal(r2.inst, 3); assert.equal(r2.firstMonth, "2027-01");
+  assert.equal(r2.ts, rec.ts);
+  okNear(a.ctx.hmDue("2027-01"), 15000);
+});
+
+test("düzenleme ts ve dosyaları korur; alındı → alınacak onaylı; silme onaylı", async () => {
+  const a = await homeApp({ items: { h1: Object.assign(clone(TV), { files: { f1: true } }) } });
+  a.ctx.openItem("h1");
+  assert.equal(a.el("iName").value, "Televizyon");
+  assert.equal(a.el("iInst").value, "9");
+  fillItem(a, { name: "Televizyon 65\"", price: "62.000" });
+  a.ctx.saveItem();
+  await a.settle();
+  let r = homeItemsOf(a).h1;
+  assert.equal(r.name, "Televizyon 65\""); assert.equal(r.price, 62000); assert.equal(r.ts, 1);
+  assert.deepEqual(r.files, { f1: true });
+  a.ctx.__confirm = false;
+  a.ctx.toggleItem("h1");
+  await a.settle();
+  assert.equal(homeItemsOf(a).h1.status, "bought");
+  a.ctx.__confirm = true;
+  a.ctx.toggleItem("h1");
+  await a.settle();
+  r = homeItemsOf(a).h1;
+  assert.equal(r.status, "todo"); assert.equal(r.inst, 9); assert.equal(r.firstMonth, "2026-12");
+  assert.equal(a.ctx.hmTotals().spent, 0);
+  assert.equal(a.ctx.hmTotals().remaining, 0);
+  a.ctx.openItem("h1");
+  a.ctx.__confirm = false;
+  a.ctx.delItem();
+  await a.settle();
+  assert.ok(homeItemsOf(a).h1);
+  a.ctx.__confirm = true;
+  a.ctx.delItem();
+  await a.settle();
+  assert.equal(homeItemsOf(a).h1, undefined);
+});
+
+test("geçersiz ad veya fiyat kaydedilmez", async () => {
+  const a = await homeApp();
+  a.ctx.openItem();
+  fillItem(a, { status: "bought", name: "  ", price: "1000" });
+  a.ctx.saveItem();
+  fillItem(a, { name: "Lamba", price: "abc" });
+  a.ctx.saveItem();
+  await a.settle();
+  assert.equal(a.alerts.length, 2);
+  assert.equal(Object.keys(homeItemsOf(a)).length, 0);
+  assert.ok(a.el("sheet-item").classList.contains("open"));
+});

@@ -554,6 +554,16 @@ html[data-theme=gece] .hmtl .hh span{color:var(--teal-dark);}
   box-shadow:0 8px 20px rgba(0,0,0,.25); transition:transform .12s;}
 html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98); box-shadow:0 8px 20px rgba(180,84,122,.45);}
 .hmfab:active{transform:scale(.92);}
+#sheet-item{z-index:102;}
+.hmchips{display:flex; flex-wrap:wrap; gap:6px;}
+.hmchips button{font-size:13.5px; padding:8px 12px; border-radius:99px; border:1.5px solid var(--line); background:var(--bg);
+  color:var(--ink); cursor:pointer; font-family:inherit;}
+.hmchips button.sel{background:var(--teal); border-color:var(--teal); color:#fff; font-weight:700;}
+.hmrow2{display:grid; grid-template-columns:1.3fr 1fr; gap:10px;}
+.hmcalc{margin-top:12px; border-radius:14px; padding:12px 14px; font-size:14px; line-height:1.7;
+  background:linear-gradient(135deg,var(--hmdue),var(--teal-light)); color:var(--ink);}
+.hmcalc:empty{display:none;}
+.hmcalc b{font-size:15.5px;}
 @media (prefers-reduced-motion: reduce){ .hm.open{animation:none;} .hmpbar i{transition:none;} }
 </style>
 </head>
@@ -800,6 +810,31 @@ html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98)
   <div id="cbForm"></div>
   <div class="hint" id="cbSum" style="margin-top:10px"></div>
   <button class="primary" onclick="saveCatBudget()">Kaydet</button>
+  <button class="ghost" onclick="closeSheets()">Vazgeç</button>
+</div>
+
+<div class="sheet" id="sheet-item">
+  <h3 id="iTitle">Ürün ekle 🏠</h3>
+  <div class="seg" id="iStatus"></div>
+  <label>Ürün</label>
+  <input type="text" id="iName" placeholder="Örn: Televizyon 65&quot;" maxlength="60">
+  <label>Oda</label>
+  <div class="hmchips" id="iRoom"></div>
+  <div class="hmrow2">
+    <div><label id="iPriceLbl">Fiyat (TL)</label>
+      <input type="text" id="iPrice" inputmode="decimal" placeholder="Örn: 60.000" oninput="itemCalc()"></div>
+    <div id="iInstBox"><label>Taksit</label><select id="iInst" onchange="itemCalc()"></select></div>
+  </div>
+  <div id="iBoughtOnly">
+    <label>İlk taksit ayı</label>
+    <select id="iMonth" onchange="itemCalc()"></select>
+  </div>
+  <div class="hmcalc" id="iCalc"></div>
+  <div id="iFilesBox"></div>
+  <label>Not</label>
+  <textarea id="iNote" rows="2" placeholder="Garanti, renk, mağaza…" maxlength="300"></textarea>
+  <button class="primary" onclick="saveItem()">Kaydet</button>
+  <button class="ghost danger" id="iDel" style="display:none" onclick="delItem()">Ürünü sil</button>
   <button class="ghost" onclick="closeSheets()">Vazgeç</button>
 </div>
 
@@ -1170,7 +1205,7 @@ function openSheet(which){
 function closeSheets(){
   state.editId = null;
   state.planEdit = null;
-  ["sheet-events","sheet-plan","sheet-pay","sheet-catbud"].forEach(function(id){
+  ["sheet-events","sheet-plan","sheet-pay","sheet-catbud","sheet-item"].forEach(function(id){
     var el = document.getElementById(id); if(el) el.classList.remove("open");
   });
   document.getElementById("sheetBg").classList.remove("open");
@@ -2303,6 +2338,119 @@ function hmRoomsList(items){
   hmShow("hmRoomsRow", true);
   gid("hmRoomsRow").innerHTML = row;
   gid("hmList").innerHTML = list;
+}
+
+/* ---------------- Yuvamız: ürün sayfası ---------------- */
+function hmPriceStr(n){ return new Intl.NumberFormat("tr-TR", {maximumFractionDigits:2}).format(n); }
+function hmRaw(id){ var it = (hmData().items || {})[id]; return (it && typeof it === "object") ? it : null; }
+function openItem(id, opts){
+  opts = opts || {};
+  var raw = id ? hmRaw(id) : null;
+  var it = null;
+  if(raw) hmItems().forEach(function(x){ if(x.id === id) it = x; });
+  var cur = hmMonth(Date.now());
+  hm.edit = { id: raw ? id : null, status: opts.bought ? "bought" : (it ? it.status : "bought"),
+    room: it ? it.room : (hm.room !== "all" ? hm.room : "salon"), jar: opts.jar || null, pending: [] };
+  gid("iTitle").textContent = raw ? "Ürünü düzenle ✏️" : "Ürün ekle 🏠";
+  gid("iName").value = it ? it.name : (opts.name || "");
+  gid("iPrice").value = it ? hmPriceStr(it.price) : (opts.price ? hmPriceStr(opts.price) : "");
+  gid("iNote").value = it ? it.note : "";
+  var inst = it && it.status === "bought" ? it.inst : (it && raw.inst ? it.inst : 1), io = "";
+  for(var i = 1; i <= 36; i++) io += '<option value="' + i + '">' + (i === 1 ? "Peşin" : i + " ay") + '</option>';
+  gid("iInst").innerHTML = io;
+  gid("iInst").value = String(inst);
+  var first = it && it.status === "bought" && it.firstMonth < cur ? it.firstMonth : cur, mo = "";
+  for(var k = 0; k <= 24; k++){
+    var m = hmAddM(first, k);
+    if(m !== first && m < cur) continue;
+    mo += '<option value="' + m + '">' + hmMonthName(m) + '</option>';
+  }
+  gid("iMonth").innerHTML = mo;
+  gid("iMonth").value = it && it.status === "bought" && raw.firstMonth ? it.firstMonth : cur;
+  gid("iDel").style.display = raw ? "" : "none";
+  hmItemForm();
+  if(typeof hmFilesBox === "function") hmFilesBox();
+  openSh("sheet-item");
+}
+function hmItemForm(){
+  var e = hm.edit; if(!e) return;
+  gid("iStatus").innerHTML =
+    '<button class="' + (e.status === "bought" ? "sel" : "") + '" onclick="hmSetStatus(\'bought\')">✓ Aldık</button>' +
+    '<button class="' + (e.status === "todo" ? "sel" : "") + '" onclick="hmSetStatus(\'todo\')">Alacağız</button>';
+  gid("iRoom").innerHTML = hmRooms().map(function(r){
+    return '<button class="' + (r.id === e.room ? "sel" : "") + '" onclick="hmSetRoom(\'' + r.id + '\')">' + r.emoji + ' ' + escapeHtml(r.name) + '</button>';
+  }).join("") + '<button onclick="hmAddRoom()" aria-label="Oda ekle">＋</button>';
+  var b = e.status === "bought";
+  gid("iBoughtOnly").style.display = b ? "" : "none";
+  gid("iInstBox").style.display = b ? "" : "none";
+  gid("iPriceLbl").textContent = b ? "Fiyat (TL)" : "Tahmini fiyat (TL)";
+  itemCalc();
+}
+function hmSetStatus(s){ if(hm.edit){ hm.edit.status = s; hmItemForm(); } }
+function hmSetRoom(r){ if(hm.edit){ hm.edit.room = r; hmItemForm(); } }
+function hmAddRoom(){
+  var n = (typeof prompt === "function" ? prompt("Oda adı (örn: Balkon)") : "") || "";
+  n = n.trim().slice(0, 24);
+  if(!n) return;
+  var id = rid("r");
+  op("home/rooms/" + id, { name:n, emoji:"🏷️", order: Object.keys(hmData().rooms || {}).length + 1, ts: Date.now() });
+  hmSetRoom(id);
+}
+function itemCalc(){
+  var e = hm.edit, box = gid("iCalc"); if(!e || !box) return;
+  var price = hmAmt(gid("iPrice").value);
+  if(e.status !== "bought"){ box.innerHTML = price > 0 ? "🛍️ Tahmini " + fmt(price) + " · alınca taksit girilir" : ""; return; }
+  if(!(price > 0)){ box.innerHTML = ""; return; }
+  var cover = hmJarCoverFor ? hmJarCoverFor(price) : 0;
+  var inst = Math.max(1, parseInt(gid("iInst").value, 10) || 1), m = gid("iMonth").value || hmMonth(Date.now());
+  var T = price - cover, mo = T / inst, out = "";
+  if(cover > 0) out += "🫙 Kumbaradan <b>" + fmt(cover) + "</b>" + (T > 0 ? "<br>" : "");
+  if(T > 0){
+    out += inst > 1 ? "💳 Aylık <b>" + fmt(mo) + "</b><br>👰 " + P2 + " + 🤵 " + P1 + ": kişi başı ayda <b>" + fmt(mo / 2) + "</b>" +
+      '<br><span class="hmmut">Son taksit: ' + hmMonthName(hmAddM(m, inst - 1)) + '</span>'
+      : "💳 Peşin · kişi başı <b>" + fmt(T / 2) + "</b> · " + hmMonthName(m);
+  }
+  box.innerHTML = out;
+}
+var hmJarCoverFor = null;
+function saveItem(){
+  var e = hm.edit; if(!e) return;
+  var name = gid("iName").value.trim(), price = hmAmt(gid("iPrice").value);
+  if(!name){ alert("Ürünün adını yazın 🙂"); return; }
+  if(!(price > 0)){ alert("Fiyatı yazın 🙂 (örn: 60.000)"); return; }
+  var old = e.id ? hmRaw(e.id) || {} : {}, id = e.id || rid("h"), b = e.status === "bought";
+  var rec = { name:name, room:e.room, status:e.status, price:price, note:gid("iNote").value.trim(), ts: old.ts || Date.now() };
+  if(b){
+    rec.inst = Math.min(36, Math.max(1, parseInt(gid("iInst").value, 10) || 1));
+    rec.firstMonth = gid("iMonth").value || hmMonth(Date.now());
+    rec.boughtTs = old.status === "bought" && old.boughtTs ? old.boughtTs : Date.now();
+  } else {
+    if(old.inst) rec.inst = old.inst;
+    if(old.firstMonth) rec.firstMonth = old.firstMonth;
+    if(old.boughtTs) rec.boughtTs = old.boughtTs;
+  }
+  ["files","jarId","jarCover"].forEach(function(k){ if(old[k] !== undefined && old[k] !== null) rec[k] = old[k]; });
+  if(!rec.note) delete rec.note;
+  if(typeof hmBeforeSave === "function") hmBeforeSave(id, rec, old, e);
+  op("home/items/" + id, rec);
+  if(typeof hmAfterSave === "function") hmAfterSave(id, rec, e);
+  closeSheets();
+  showToast(b ? "🏠 " + name + " eklendi" : "📝 " + name + " listede");
+}
+function delItem(){
+  var e = hm.edit; if(!e || !e.id) return;
+  var it = hmRaw(e.id); if(!it) return;
+  if(!confirm("\"" + it.name + "\" silinsin mi?")) return;
+  if(typeof hmOnRemove === "function") hmOnRemove(e.id, it, "del");
+  op("home/items/" + e.id, null);
+  closeSheets();
+}
+function toggleItem(id){
+  var it = hmRaw(id); if(!it) return;
+  if(it.status !== "bought"){ openItem(id, { bought:true }); return; }
+  if(!confirm("\"" + it.name + "\" alınacaklara geri dönsün mü?\nTaksitleri hesaplardan çıkar.")) return;
+  if(typeof hmOnRemove === "function") hmOnRemove(id, it, "todo");
+  op("home/items/" + id + "/status", "todo");
 }
 function openSh(id){ gid("sheetBg").classList.add("open"); gid(id).classList.add("open"); }
 function showToast(msg){
