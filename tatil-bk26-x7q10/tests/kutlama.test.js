@@ -189,7 +189,7 @@ test("yolculuk: 9 taksitte 9 yazılı kart, 24 taksitte 24 yazısız hücre", as
 test("ses ve canvas yokken dört kutlama da hata atmadan açılıp kapanır", async () => {
   const a = await homeApp({ items: { h1: tv({ name: "Uzun adlı çamaşır makinesi & kurutma" }) } }, { local: { hmCeleSeen: ["h1"] } });
   for(const k of ["sahne", "perde", "yolculuk", "gece"]){
-    assert.doesNotThrow(() => { a.ctx.hm.payTs = Date.now(); a.ctx.hmCeleShow("h1", k); runAll(a, 12); a.ctx.hmCeleClose(); }, k);
+    assert.doesNotThrow(() => { a.ctx.hm.tap = true; a.ctx.hmCeleShow("h1", k); a.ctx.hm.tap = false; runAll(a, 12); a.ctx.hmCeleClose(); }, k);
   }
   assert.ok(!partyOpen(a));
   assert.match(a.ctx.escapeHtml("&"), /&amp;/);
@@ -206,7 +206,7 @@ test("başka telefonda (dokunuş olmadan) önce 'sürpriz' kapağı çıkar, dok
 
 test("arka plandayken bitmeyen havai fişek yeni patlama planlamaz", async () => {
   const a = await homeApp({ items: { h1: tv() } }, { local: { hmCeleSeen: ["h1"] } });
-  a.ctx.hm.payTs = Date.now(); a.ctx.hmCeleShow("h1", "sahne");
+  a.ctx.hm.tap = true; a.ctx.hmCeleShow("h1", "sahne"); a.ctx.hm.tap = false;
   const hp = a.ctx.hp;
   let n = hp.timers.length; a.ctx.hpForever("sahne");
   assert.equal(hp.timers.length, n + 1, "görünürken planlar");
@@ -505,4 +505,99 @@ test("zip hazırlanamazsa anlaşılır mesaj; çift dokunuş ikinci indirme baş
   const p1 = a.ctx.hmDownloadFiles(), p2 = a.ctx.hmDownloadFiles();
   await p1; await p2;
   assert.equal(a.blobs.length, 1);
+});
+
+/* ---------------- Ertelenen küçük sorunlar ---------------- */
+
+test("iki telefon aynı anda damgalasa da aynı değeri yazar (tür ve zaman ödemelerden)", async () => {
+  const home = { items: { h1: tv() }, pays: paidMonths(["2026-12", "2027-01"]) };
+  home.pays["2027-01"].p2.ts = 777;
+  const a = await homeApp(clone(home), SEEN), b = await homeApp(clone(home), SEEN);
+  assert.deepEqual(itemsOf(a).h1.done, itemsOf(b).h1.done);
+  assert.deepEqual(itemsOf(a).h1.done, { ts: 777, kind: "sahne" });
+});
+
+test("tür, bitmiş ürünler içindeki sıradan gelir (eski damga sayısına bağlı değil)", async () => {
+  const a = await homeApp({ items: { h0: tv({ firstMonth: "2026-10", ts: 0 }), h1: tv() },
+    pays: paidMonths(["2026-10", "2026-11", "2026-12", "2027-01"]) }, { local: { hmCeleSeen: ["h0"] } });
+  assert.equal(itemsOf(a).h1.done.kind, "perde");
+  assert.equal(itemsOf(a).h0.done, undefined);
+});
+
+test("silinmiş ürüne düşen yetim damga temizlenir", async () => {
+  const a = await homeApp({ items: { h1: tv(), x9: { done: { ts: 1, kind: "gece" } } } }, SEEN);
+  await a.settle();
+  assert.equal(itemsOf(a).x9, undefined);
+  assert.ok(itemsOf(a).h1);
+});
+
+test("uygulama arka plandayken sahne zamanlayıcıları durur, dönünce devam eder", async () => {
+  const a = await homeApp({ items: { h1: tv() } }, { local: { hmCeleSeen: ["h1"] } });
+  a.ctx.hm.tap = true; a.ctx.hmCeleShow("h1", "sahne"); a.ctx.hm.tap = false;
+  let n = 0;
+  a.ctx.hpLater(50, () => { n++; });
+  a.ctx.document.hidden = true; a.ctx.hpVis();
+  a.runTimeouts();
+  assert.equal(n, 0);
+  a.ctx.document.hidden = false; a.ctx.hpVis();
+  a.runTimeouts();
+  assert.equal(n, 1);
+  a.runTimeouts();
+  assert.equal(n, 1);
+  a.ctx.hmCeleClose();
+});
+
+test("telefon döndürülünce sahne yeniden boyutlanır", async () => {
+  const a = await homeApp({ items: { h1: tv() } }, { local: { hmCeleSeen: ["h1"] } });
+  a.ctx.hmCeleShow("h1", "sahne");
+  a.ctx.innerWidth = 800; a.ctx.innerHeight = 400;
+  a.ctx.hpOnResize();
+  assert.equal(a.ctx.hp.W, 800);
+  assert.equal(a.ctx.hp.H, 400);
+  a.ctx.hmCeleClose();
+});
+
+test("başka telefondan gelen bitiş, yakın zamanda ilgisiz bir dokunuş olsa da dokunma ekranıyla açılır", async () => {
+  const a = await homeApp({ items: { h1: tv(), h2: tv({ name: "Koltuk", inst: 3, firstMonth: "2027-01", ts: 2 }) },
+    pays: paidMonths(["2026-12"]) }, SEEN);
+  a.ctx.hmPay("2027-01", "p1");   // ilgisiz dokunuş (h1 hâlâ bitmedi: p2 eksik)
+  await a.fb.database().ref("app/home/pays/2027-01/p2").set({ ts: 9, amt: a.ctx.hmShare("2027-01") });
+  await a.settle();
+  assert.equal(partyOpen(a), true);
+  assert.match(a.html("hmParty"), /hpTap/);
+  a.ctx.hmCeleClose();
+});
+
+test("kendi dokunuşuyla biten üründe dokunma ekranı yok (sesli başlar)", async () => {
+  const a = await homeApp({ items: { h1: tv() }, pays: paidMonths(["2027-01"]) }, SEEN);
+  payBoth(a, "2026-12");
+  assert.equal(partyOpen(a), true);
+  assert.doesNotMatch(a.html("hmParty"), /hpTap/);
+  a.ctx.hmCeleClose();
+});
+
+test("zip: base64 olmayan data URL de doğru bayt verir", async () => {
+  const a = await homeApp({});
+  assert.deepEqual([...a.ctx.hmDataBytes("data:text/plain,a%20b%C3%A7")], [...Buffer.from("a bç")]);
+  a.ctx.atob = s => Buffer.from(s, "base64").toString("binary");
+  assert.deepEqual([...a.ctx.hmDataBytes(dataUrl("image/jpeg", JPG1))], [...JPG1]);
+});
+
+test("zip: bağlantı yarıda koparsa takılmaz, anlaşılır mesaj verir", async () => {
+  const a = zipApp();
+  await a.settle();
+  a.fb.connected = false;   // once() asılı kalır, uygulama hâlâ çevrimiçi sanıyor
+  const p = a.ctx.hmDownloadFiles();
+  await a.settle();
+  a.runTimeouts();
+  await a.settle();
+  assert.match(a.text("toast"), /indirilemedi/);
+  void p;
+  assert.equal(a.blobs.length, 0);
+});
+
+test("kumbara: tarih geçince kalan tutar da yazar", async () => {
+  const a = await homeApp(jarH({ due: "2026-10" }, 15500));
+  a.ctx.openJar("j1");
+  assert.match(strip(a.html("kbSub")), /Hedef tarihi geçti \(Ekim 2026\), 6\.500 ₺ kaldı/);
 });

@@ -2532,29 +2532,44 @@ function hmCeleCheck(){
   var items = hmItems(), seen = hmSeen(), first = !seen, out = [], stamp = [];
   if(first && !items.length) return [];
   seen = seen || [];
-  var stamped = items.filter(function(it){ return !!it.done; }).length;
   var cand = items.filter(function(it){ return it.done || hmIsDone(it); });
   cand.sort(function(a, b){
     var ea = hmEndMonth(a), eb = hmEndMonth(b);
     return ea < eb ? -1 : ea > eb ? 1 : (a.ts - b.ts) || (a.id < b.id ? -1 : 1);
   });
-  cand.forEach(function(it){
+  cand.forEach(function(it, idx){
     if(seen.indexOf(it.id) > -1) return;
     seen.push(it.id);
     if(first) return;
-    var kind = it.done ? it.done.kind : HM_KINDS[stamped++ % HM_KINDS.length];
-    if(!it.done) stamp.push({ id: it.id, kind: kind });
+    // tür ve zaman yalnızca ortak veriden: iki telefon aynı anda damgalasa da aynı değeri yazar
+    var kind = it.done ? it.done.kind : HM_KINDS[idx % HM_KINDS.length];
+    if(!it.done) stamp.push({ id: it.id, kind: kind, ts: hmItemPaidTs(it) });
     out.push({ id: it.id, kind: kind });
   });
   if(first || out.length) hmSeenSave(seen);
   if(!stamp.length) return out;
   if(hm.pass) hm.pass = {};   // yazımdan sonra iç içe çizim eski önbelleği kullanmasın
   hm.celeBusy = true;
-  try{ stamp.forEach(function(s){ op("home/items/" + s.id + "/done", { ts: Date.now(), kind: s.kind }); }); }
+  try{ stamp.forEach(function(s){ op("home/items/" + s.id + "/done", { ts: s.ts, kind: s.kind }); }); }
   finally{ hm.celeBusy = false; }
   return out;
 }
+// ürünün son ödemesinin zamanı (iki telefonda da aynı)
+function hmItemPaidTs(it){
+  var pays = hmData().pays || {}, t = 0;
+  hmItemMonths(it).forEach(function(m){ ["p1", "p2"].forEach(function(p){ var r = (pays[m] || {})[p]; if(r && +r.ts > t) t = +r.ts; }); });
+  return t || Date.now();
+}
+// başka telefonda silinmiş ürüne eski veriyle düşen damga: adı olmayan, yalnız "done" taşıyan kayıt
+function hmDropOrphans(){
+  var src = hmData().items || {}, del = [];
+  for(var k in src){ var r = src[k]; if(r && typeof r === "object" && r.done && Object.keys(r).length === 1) del.push(k); }
+  if(!del.length) return;
+  hm.celeBusy = true;
+  try{ del.forEach(function(k){ op("home/items/" + k, null); }); } finally{ hm.celeBusy = false; }
+}
 function hmCeleRun(){
+  if(!hm.celeBusy) hmDropOrphans();
   var q = hmWithPass(hmCeleCheck); if(!q.length) return;
   hm.celeQ = (hm.celeQ || []).concat(q);
   hm.celeLog = (hm.celeLog || []).concat(q);
@@ -2745,11 +2760,12 @@ function hmWho(p){ return p === "p1" ? HM_WHO[1] : HM_WHO[0]; }
 function hmPay(m, p){
   var sh = hmShare(m);
   if(!(sh > 0)) return;
-  hm.payTs = Date.now();   // dokunuş: bu ödemeyle biten ürünün kutlaması sesli başlayabilir
   var o = p === "p1" ? "p2" : "p1", me = hmWho(p), ot = hmWho(o);
   var both = hmPState(m, o) === "paid";
   if(both) hm.goldM = m;   // ay şeridinde bu ay altın olur (op → render)
-  op("home/pays/" + m + "/" + p, { ts: Date.now(), amt: sh });
+  // dokunuşun içinde: bu ödemeyle biten ürünün kutlaması sesli başlayabilir (tarayıcı sesi yalnız dokunuşta açar)
+  hm.tap = true;
+  try{ op("home/pays/" + m + "/" + p, { ts: Date.now(), amt: sh }); } finally{ hm.tap = false; }
   hmPayFx(m, p, both);
   if(both){
     if(hp.open || (hm.celeQ || []).length) return;   // bu ay biten ürün var: büyük kutlama açıldı, Ay tamam kartı yok
@@ -3085,7 +3101,9 @@ function hmZipName(itemName, fileName, used){
   return name;
 }
 function hmDataBytes(data){
-  var i = String(data).indexOf(","), bin = atob(String(data).slice(i + 1)), u = new Uint8Array(bin.length);
+  data = String(data);
+  var i = data.indexOf(","), head = i > -1 ? data.slice(0, i) : ";base64", body = data.slice(i + 1);
+  var bin = /;base64$/i.test(head) ? atob(body) : unescape(body), u = new Uint8Array(bin.length);
   for(var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
   return u;
 }
@@ -3105,12 +3123,13 @@ function hmDownloadFiles0(){
     if(i >= ids.length) return Promise.resolve();
     var fid = ids[i++], m = meta[fid];
     showToast("🧾 " + i + "/" + ids.length + " indiriliyor…");
-    return state.db.ref("files/" + fid).once("value").then(function(snap){
+    var wait = new Promise(function(res, rej){ setTimeout(function(){ rej({ code: "TIMEOUT" }); }, 20000); });
+    return Promise.race([state.db.ref("files/" + fid).once("value"), wait]).then(function(snap){
       var v = snap.val();
       if(!v || !v.data){ miss++; return; }
       var it = m.item ? hmRaw(m.item) : null;
       entries.push({ name: hmZipName(it && it.name, m.name || v.name, used), data: hmDataBytes(v.data), ts: hmNum(m.ts) || Date.now() });
-    }).catch(function(){ miss++; }).then(next);
+    }).catch(function(e){ if(e && e.code === "TIMEOUT") throw e; miss++; }).then(next);   // bağlantı koptu: hepsini bırak
   }
   return next().then(function(){
     if(!entries.length){ showToast("Fişler bulunamadı 😕"); return; }
@@ -3236,7 +3255,7 @@ function hmJOther(){
 function renderJar(){ return hmWithPass(renderJar0); }
 function hmJarPlanLine(j){
   var p = hmJarPlan(j); if(!p) return "";
-  if(p.late) return '<br><small>📅 Hedef tarihi geçti (' + hmMonthName(p.due) + '). Yeni tarih için kumbarayı düzenleyin.</small>';
+  if(p.late) return '<br><small>📅 Hedef tarihi geçti (' + hmMonthName(p.due) + '), ' + hmN(j.goal - j.bal) + ' ₺ kaldı. Yeni tarih için kumbarayı düzenleyin.</small>';
   return '<br><small>📅 ' + hmMonthName(p.due) + ' sonuna kadar ayda <em>' + hmN(p.perMonth) + ' ₺</em> (kişi başı ' + hmN(p.perPerson) + ' ₺)</small>';
 }
 function renderJar0(){
@@ -4689,7 +4708,27 @@ function renderCalendar(items){
 var hp = { timers:[], raf:0, cntRaf:0, ac:null, master:null, nb:null, parts:[], x:null, open:false, paused:false, wait:null,
   item:null, kind:null, W:360, H:660, sc:1, ox:0, oy:0 };
 var HP_COLS = [["#f2cf7e","#fff4c2","#ffb347"],["#ff7aa8","#ffd1e0","#fff"],["#8be9fd","#fff","#c4b5fd"],["#a3e635","#fff4c2","#fff"]];
-function hpLater(ms, fn){ var g = hp.gen; hp.timers.push(setTimeout(function(){ if(hp.open && hp.gen === g) fn(); }, Math.max(0, ms))); }
+// sahne zamanlayıcısı: arka plana geçince dondurulur (hpFreeze), dönünce kalan süreyle sürer (hpThaw)
+function hpLater(ms, fn){
+  var t = { fn: fn, g: hp.gen, at: Date.now() + Math.max(0, ms), dead: false };
+  hpArm(t, Math.max(0, ms));
+  hp.timers.push(t);
+}
+function hpArm(t, ms){
+  t.id = setTimeout(function(){
+    if(t.dead) return;
+    t.dead = true;
+    if(hp.open && hp.gen === t.g) t.fn();
+  }, ms);
+}
+function hpFreeze(){
+  var now = Date.now();
+  hp.timers.forEach(function(t){ if(!t.dead){ t.dead = true; clearTimeout(t.id); t.left = Math.max(0, t.at - now); t.frozen = true; } });
+}
+function hpThaw(){
+  var now = Date.now();
+  hp.timers.forEach(function(t){ if(t.frozen){ t.frozen = false; t.dead = false; t.at = now + t.left; hpArm(t, t.left); } });
+}
 function hpRand(a, b){ return a + Math.random() * (b - a); }
 /* --- ses --- */
 function hpAudio(){
@@ -4828,10 +4867,23 @@ function hpForever(kind){
 function hpResume(){ if(hp.wait){ var f = hp.wait; hp.wait = null; f(); } }
 function hpVis(){
   if(!hp.open) return;
+  var was = hp.paused;
   hp.paused = !!document.hidden;
   try{ if(hp.ac){ if(hp.paused) hp.ac.suspend(); else hp.ac.resume(); } }catch(e){}
-  if(!hp.paused) hpResume();
+  if(hp.paused && !was) hpFreeze();
+  if(!hp.paused && was){ hpThaw(); hpResume(); }
 }
+// telefon döndürülünce sahne ve havai fişek tuvali yeni boyuta uyar
+function hpOnResize(){
+  if(!hp.open) return;
+  hpSize();
+  var cv = gid("hpCv");
+  if(hp.x && cv){
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(hp.W * dpr); cv.height = Math.round(hp.H * dpr); hp.x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+}
+if(window.addEventListener) window.addEventListener("resize", hpOnResize);
 if(document.addEventListener) document.addEventListener("visibilitychange", hpVis);
 function hpCount(to, ms){
   var el = gid("hpCntN"); if(!el) return;
@@ -5030,7 +5082,7 @@ function hpTextPts(txt, cy){
 /* --- açma / kuyruk / kapatma --- */
 function hpStopAll(){
   hp.open = false; hp.gen = (hp.gen || 0) + 1;
-  hp.timers.forEach(function(t){ clearTimeout(t); }); hp.timers = [];
+  hp.timers.forEach(function(t){ t.dead = true; t.frozen = false; clearTimeout(t.id); }); hp.timers = [];
   if(typeof cancelAnimationFrame === "function"){ cancelAnimationFrame(hp.raf); cancelAnimationFrame(hp.cntRaf); }
   if(hp.ac){ try{ hp.ac.close(); }catch(e){} }
   hp.ac = null; hp.master = null; hp.parts = []; hp.x = null; hp.wait = null; hp.paused = false;
@@ -5042,7 +5094,7 @@ function hmCeleShow(id, kind){
   var L = gid("hmParty"); if(!L) return false;
   hpStopAll();
   hp.open = true; hp.item = it; hp.kind = kind;
-  var calm = hmCalm(), live = (Date.now() - (hm.payTs || 0)) < 2000;
+  var calm = hmCalm(), live = !!hm.tap;
   L.innerHTML = HP_SCENES[kind](it) + (calm || live ? '' :
     '<button class="hp-tap" id="hpTap" onclick="hpTapStart()"><span>🎁</span><b>Bir sürprizimiz var!</b><small>Açmak için dokunun</small></button>');
   L.classList.add("open");
@@ -5076,8 +5128,8 @@ function hmCeleNext(){
 function hmCeleClose(){
   hpStopAll();
   var L = gid("hmParty"); if(L){ L.classList.remove("open"); L.innerHTML = ""; }
-  hm.payTs = Date.now();   // "Harika" bir dokunuş: sıradaki kutlama sesli başlayabilir
-  hmCeleNext();
+  hm.tap = true;   // "Harika" bir dokunuş: sıradaki kutlama sesli başlayabilir
+  try{ hmCeleNext(); } finally{ hm.tap = false; }
 }
 
 function render(){
