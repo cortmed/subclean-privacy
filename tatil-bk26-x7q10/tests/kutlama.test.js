@@ -328,3 +328,105 @@ test("bozuk due yok sayılır; hedefsiz kayıtta due yazılmaz", async () => {
   const k = Object.keys(jars).find(x => jars[x].name === "Kenara");
   assert.equal(jars[k].due, undefined);
 });
+
+/* ---------------- Görev 5: fişleri indir (zip) ---------------- */
+
+const zlib = require("zlib");
+function readZip(u8){
+  const b = Buffer.from(u8), out = [];
+  const eocd = b.length - 22;
+  assert.equal(b.readUInt32LE(eocd), 0x06054b50);
+  const n = b.readUInt16LE(eocd + 10), cdOff = b.readUInt32LE(eocd + 16);
+  let p = cdOff;
+  for(let i = 0; i < n; i++){
+    assert.equal(b.readUInt32LE(p), 0x02014b50);
+    const flags = b.readUInt16LE(p + 8), method = b.readUInt16LE(p + 10), crc = b.readUInt32LE(p + 16);
+    const size = b.readUInt32LE(p + 20), nl = b.readUInt16LE(p + 28), el = b.readUInt16LE(p + 30), cl = b.readUInt16LE(p + 32);
+    const lo = b.readUInt32LE(p + 42), name = b.slice(p + 46, p + 46 + nl).toString("utf8");
+    assert.equal(b.readUInt32LE(lo), 0x04034b50);
+    assert.equal(b.readUInt32LE(lo + 14), crc);
+    const lnl = b.readUInt16LE(lo + 26), lel = b.readUInt16LE(lo + 28);
+    const data = b.slice(lo + 30 + lnl + lel, lo + 30 + lnl + lel + size);
+    out.push({ name, flags, method, crc, data });
+    p += 46 + nl + el + cl;
+  }
+  return out;
+}
+const JPG1 = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 250, 0xff, 0xd9]);
+const PDF1 = Buffer.from("%PDF-1.4 fatura", "latin1");
+function dataUrl(type, buf){ return "data:" + type + ";base64," + buf.toString("base64"); }
+function zipApp(extraFiles, opts){
+  const a = loadApp(Object.assign({ now: NOW, server: Object.assign(clone(LEGACY_MIN), { home: {
+    items: { h1: tv({ name: "TV/Ses", files: { f1: true, f2: true } }) },
+    fileMeta: { f1: { item: "h1", name: "fis.jpg", type: "image/jpeg", size: 10, ts: 5 },
+                f2: { item: "h1", name: "fatura.pdf", type: "application/pdf", size: 15, ts: 6 } } } }) }, opts || {}));
+  a.fb.server.files = Object.assign({ f1: { data: dataUrl("image/jpeg", JPG1), type: "image/jpeg", name: "fis.jpg", size: 10, ts: 5 } }, extraFiles || {});
+  a.ctx.atob = s => Buffer.from(s, "base64").toString("binary");
+  const blobs = [];
+  a.ctx.Blob = function(parts, o){ this.parts = parts; this.type = o && o.type; blobs.push(this); };
+  a.blobs = blobs;
+  return a;
+}
+
+test("zip yapısı geçerli: yerel başlık, merkezi dizin, CRC", async () => {
+  const a = await homeApp({});
+  const u8 = a.ctx.hmZip([
+    { name: "Çay bardağı - fiş.jpg", data: new Uint8Array(JPG1), ts: ts("2026-12-15T12:34:56+03:00") },
+    { name: "b.pdf", data: new Uint8Array(PDF1), ts: 1 }]);
+  const es = readZip(u8);
+  assert.equal(es.length, 2);
+  assert.equal(es[0].name, "Çay bardağı - fiş.jpg");
+  assert.equal(es[0].flags & 0x0800, 0x0800);
+  assert.equal(es[0].method, 0);
+  assert.equal(es[0].crc, zlib.crc32(JPG1));
+  assert.deepEqual([...es[0].data], [...JPG1]);
+  assert.equal(es[1].crc, zlib.crc32(PDF1));
+  assert.equal(a.ctx.hmCrc32(new Uint8Array(PDF1)), zlib.crc32(PDF1));
+});
+
+test("dosya adları temizlenir ve tekilleşir", async () => {
+  const a = await homeApp({});
+  const used = {};
+  assert.equal(a.ctx.hmZipName("TV/Ses", "fis.jpg", used), "TV_Ses - fis.jpg");
+  assert.equal(a.ctx.hmZipName("TV/Ses", "fis.jpg", used), "TV_Ses - fis (2).jpg");
+  assert.equal(a.ctx.hmZipName("TV/Ses", "fis.jpg", used), "TV_Ses - fis (3).jpg");
+  assert.equal(a.ctx.hmZipName('a:b*c?"<>|', "x\u0001y.pdf", used), "a_b_c_____ - x_y.pdf");
+  const long = a.ctx.hmZipName("K".repeat(200), "uzun.jpg", used);
+  assert.ok(long.length <= 120, long.length);
+  assert.ok(long.endsWith(".jpg"));
+});
+
+test("internet yoksa ve fiş yoksa anlaşılır mesaj", async () => {
+  const a = await homeApp({ items: { h1: tv() } }, { connected: false });
+  await a.ctx.hmDownloadFiles();
+  assert.match(a.text("toast"), /İnternet gerekli/);
+  const b = await homeApp({ items: { h1: tv() } });
+  await b.ctx.hmDownloadFiles();
+  assert.match(b.text("toast"), /Henüz fiş yok/);
+});
+
+test("tüm fişler indirilir; bulunamayan atlanır ve sayılır", async () => {
+  const a = zipApp();
+  await a.settle();
+  await a.ctx.hmDownloadFiles();
+  await a.settle();
+  assert.equal(a.blobs.length, 1);
+  assert.equal(a.blobs[0].type, "application/zip");
+  const es = readZip(a.blobs[0].parts[0]);
+  assert.deepEqual(es.map(e => e.name), ["TV_Ses - fis.jpg"]);
+  assert.deepEqual([...es[0].data], [...JPG1]);
+  assert.match(a.text("toast"), /1 fiş indirildi, 1 bulunamadı/);
+  const link = a.dom.created.filter(e => e.download).pop();
+  assert.equal(link.download, "yuvamiz-fisler-2026-12-15.zip");
+});
+
+test("iki fiş de varsa ikisi de zipte, PDF baytları bozulmaz", async () => {
+  const a = zipApp({ f2: { data: dataUrl("application/pdf", PDF1), type: "application/pdf", name: "fatura.pdf", size: 15, ts: 6 } });
+  await a.settle();
+  await a.ctx.hmDownloadFiles();
+  const es = readZip(a.blobs[0].parts[0]);
+  assert.deepEqual(es.map(e => e.name), ["TV_Ses - fis.jpg", "TV_Ses - fatura.pdf"]);
+  assert.equal(es[1].crc, zlib.crc32(PDF1));
+  assert.match(a.text("toast"), /2 fiş indirildi/);
+  assert.doesNotMatch(a.text("toast"), /bulunamadı/);
+});

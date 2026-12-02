@@ -990,6 +990,7 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
   <button class="ghost" onclick="document.getElementById('fRestore').click()">📥 Yedekten geri yükle</button>
   <input type="file" id="fRestore" accept="application/json,.json" style="display:none" onchange="restoreBackup(this.files[0]); this.value='';">
   <div class="hint" style="margin-top:6px">🧾 Fiş fotoğrafları yedeğe dahil değildir (internette ayrı saklanır).</div>
+  <button class="ghost" onclick="hmDownloadFiles()">🧾 Fişleri indir (zip)</button>
   <button class="ghost" onclick="closeSheets()">Kapat</button>
 </div>
 
@@ -3026,6 +3027,95 @@ function hmViewFile(fid){
     hm.fileCache[fid] = v.data;
     hmShowFile(v.data, win);
   }).catch(function(){ if(win && win.close) win.close(); alert("Dosya açılamadı 😕"); });
+}
+/* ---------------- Yuvamız: fişleri indir ---------------- */
+var HM_CRC = null;
+function hmCrc32(u8){
+  if(!HM_CRC){
+    HM_CRC = [];
+    for(var n = 0; n < 256; n++){ var c = n; for(var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; HM_CRC[n] = c >>> 0; }
+  }
+  var crc = 0xFFFFFFFF;
+  for(var i = 0; i < u8.length; i++) crc = HM_CRC[(crc ^ u8[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function hmUtf8(str){
+  var b = unescape(encodeURIComponent(String(str))), u = new Uint8Array(b.length);
+  for(var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return u;
+}
+// sıkıştırmasız (STORE) zip; adlar UTF-8 (bayrak 0x0800) — fotoğraf/PDF zaten sıkışık
+function hmZip(entries){
+  var parts = [], cd = [], off = 0;
+  function w16(a, p, v){ a[p] = v & 255; a[p + 1] = (v >>> 8) & 255; }
+  function w32(a, p, v){ w16(a, p, v & 0xFFFF); w16(a, p + 2, (v >>> 16) & 0xFFFF); }
+  entries.forEach(function(e){
+    var nm = hmUtf8(e.name), data = e.data, crc = hmCrc32(data), d = new Date(e.ts || Date.now());
+    var dt = ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    var tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    var h = new Uint8Array(30 + nm.length);
+    w32(h, 0, 0x04034b50); w16(h, 4, 20); w16(h, 6, 0x0800); w16(h, 8, 0); w16(h, 10, tm); w16(h, 12, dt);
+    w32(h, 14, crc); w32(h, 18, data.length); w32(h, 22, data.length); w16(h, 26, nm.length); w16(h, 28, 0);
+    h.set(nm, 30);
+    var c = new Uint8Array(46 + nm.length);
+    w32(c, 0, 0x02014b50); w16(c, 4, 20); w16(c, 6, 20); w16(c, 8, 0x0800); w16(c, 10, 0); w16(c, 12, tm); w16(c, 14, dt);
+    w32(c, 16, crc); w32(c, 20, data.length); w32(c, 24, data.length); w16(c, 28, nm.length);
+    w32(c, 42, off); c.set(nm, 46);
+    parts.push(h, data); cd.push(c);
+    off += h.length + data.length;
+  });
+  var cdLen = 0; cd.forEach(function(c){ cdLen += c.length; });
+  var end = new Uint8Array(22);
+  w32(end, 0, 0x06054b50); w16(end, 8, entries.length); w16(end, 10, entries.length); w32(end, 12, cdLen); w32(end, 16, off);
+  var all = parts.concat(cd, [end]), size = 0;
+  all.forEach(function(p){ size += p.length; });
+  var out = new Uint8Array(size), pos = 0;
+  all.forEach(function(p){ out.set(p, pos); pos += p.length; });
+  return out;
+}
+function hmZipName(itemName, fileName, used){
+  function clean(x){ return String(x || "").replace(/[\/:*?"<>|\x00-\x1f]/g, "_").trim(); }
+  var full = (clean(itemName) || "Yuvamız") + " - " + (clean(fileName) || "fiş");
+  var dot = full.lastIndexOf("."), ext = dot > 0 && full.length - dot <= 6 ? full.slice(dot) : "", stem = ext ? full.slice(0, dot) : full;
+  stem = stem.slice(0, 120 - ext.length - 5);
+  var name = stem + ext, k = 2;
+  while(used[name.toLowerCase()]) name = stem + " (" + (k++) + ")" + ext;
+  used[name.toLowerCase()] = true;
+  return name;
+}
+function hmDataBytes(data){
+  var i = String(data).indexOf(","), bin = atob(String(data).slice(i + 1)), u = new Uint8Array(bin.length);
+  for(var k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+  return u;
+}
+function hmDownloadFiles(){
+  if(!hmOnline()){ showToast("📶 İnternet gerekli: fişleri indirmek için bağlanın"); return Promise.resolve(); }
+  var meta = hmData().fileMeta || {}, ids = Object.keys(meta).filter(function(k){ return meta[k] && typeof meta[k] === "object"; });
+  if(!ids.length){ showToast("Henüz fiş yok 🧾"); return Promise.resolve(); }
+  ids.sort(function(a, b){ return hmNum(meta[a].ts) - hmNum(meta[b].ts); });
+  var entries = [], used = {}, miss = 0, i = 0;
+  function next(){
+    if(i >= ids.length) return Promise.resolve();
+    var fid = ids[i++], m = meta[fid];
+    showToast("🧾 " + i + "/" + ids.length + " indiriliyor…");
+    return state.db.ref("files/" + fid).once("value").then(function(snap){
+      var v = snap.val();
+      if(!v || !v.data){ miss++; return; }
+      var it = m.item ? hmRaw(m.item) : null;
+      entries.push({ name: hmZipName(it && it.name, m.name || v.name, used), data: hmDataBytes(v.data), ts: hmNum(m.ts) || Date.now() });
+    }).catch(function(){ miss++; }).then(next);
+  }
+  return next().then(function(){
+    if(!entries.length){ showToast("Fişler bulunamadı 😕"); return; }
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([hmZip(entries)], { type: "application/zip" }));
+    a.download = "yuvamiz-fisler-" + dayKey(Date.now()) + ".zip";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} }, 60000);
+    showToast(entries.length + " fiş indirildi" + (miss ? ", " + miss + " bulunamadı" : "") + " 🧾");
+  });
 }
 function hmDropFile(itemId, fid){
   // önce "silinecek" diye not düş (çevrimdışı kuyrukta kalıcı); files/ silinince not kalkar
