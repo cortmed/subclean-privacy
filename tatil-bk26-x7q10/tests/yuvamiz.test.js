@@ -898,3 +898,34 @@ test("home'lu yedek Yuvamız'ı değiştirir", async () => {
   assert.doesNotMatch(a.confirms[0], /korunacak/);
   assert.deepEqual(clone(a.fb.server.app.home), bk.home);
 });
+
+/* ---------------- Görev 9: eski veri bayt bayt ---------------- */
+
+test("tüm Yuvamız akışlarından sonra eski veri (trips, events, bohca, activeTrip) aynen durur", async () => {
+  const a = await homeApp(jarHome(22000, { items: { h1: clone(TV), h3: clone(BULASIK) } }));
+  const KEYS = ["trips", "events", "bohca", "activeTrip"];
+  const before = {}; KEYS.forEach(k => before[k] = clone(a.fb.server.app[k]));
+  fakeDownscale(a);
+  // ürün ekle / düzenle / sil
+  a.ctx.openItem();
+  fillItem(a, { status: "bought", name: "Koltuk", price: "45.000", inst: 6, month: "2026-12" });
+  a.ctx.saveItem(); await a.settle();
+  const kid = Object.entries(homeItemsOf(a)).find(([, v]) => v.name === "Koltuk")[0];
+  a.ctx.openItem(kid); fillItem(a, { price: "48.000" }); a.ctx.saveItem(); await a.settle();
+  // Ödedim / geri al
+  a.ctx.hmPay("2026-12", "p2"); a.ctx.hmPay("2026-12", "p1"); a.ctx.hmUnpay("2026-12", "p1"); await a.settle();
+  // kumbara at / çek / al / iade
+  a.ctx.openJar("j1"); a.ctx.jarPut("p1", 3000); a.ctx.jarTake(1000); a.runTimeouts();
+  a.ctx.openJar("j2"); a.ctx.jarBuy(); a.ctx.saveItem(); await a.settle();
+  a.ctx.toggleItem("h3"); await a.settle();
+  // fotoğraf ekle / sil
+  a.ctx.openItem("h1"); a.ctx.hmAddFiles({ files: [IMG] }); await a.settle();
+  const fid = Object.keys(filesOf(a))[0];
+  a.ctx.hmDelFile("h1", fid); await a.settle();
+  a.ctx.openItem(kid); a.ctx.delItem(); await a.settle();
+  // home'suz yedekten geri yükleme
+  a.ctx.restoreBackup(JSON.stringify(clone(LEGACY_MIN))); await a.settle();
+  a.runTimeouts(); await a.settle();
+  KEYS.forEach(k => assert.deepEqual(clone(a.fb.server.app[k]), before[k], k));
+  assert.ok(a.fb.server.app.home.items.h1, "Yuvamız korunmalı");
+});
