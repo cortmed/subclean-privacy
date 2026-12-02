@@ -1322,6 +1322,7 @@ function initSync(){
       state.connected = !!s.val();
       updatePill();
       if(state.connected) flushQueue();
+      if(state.connected && typeof hmFlushTrash === "function") hmFlushTrash();
     });
     var dbStarted = false;
     var startAppListener = function(){
@@ -2275,7 +2276,7 @@ var HM_ROOMS = [
 ];
 var HM_EXTRA_GRAD = "linear-gradient(135deg,#f3d6e4,#d9a8c4)";
 function hmAmt(s){
-  s = String(s == null ? "" : s).replace(/\s/g, "");
+  s = String(s == null ? "" : s).replace(/[^\d.,-]/g, "");   // "60.000 TL", "₺1.250" → sadece rakam
   if(!s) return 0;
   if(s.indexOf(",") > -1) s = s.replace(/\./g, "").replace(",", ".");
   else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
@@ -2305,12 +2306,17 @@ function hmMonthName(m){
 }
 function hmData(){ var h = state.data.home; return (h && typeof h === "object") ? h : {}; }
 function hmNum(x){ return (typeof x === "number" && isFinite(x)) ? x : 0; }
+/* Emoji alanı ekrana HTML olarak basılır: HTML karakterlerini at, kısa tut */
+function hmEmoji(v, def){
+  var s = String(v == null ? "" : v).replace(/[<>&"'`]/g, "").trim().slice(0, 8);
+  return s || def;
+}
 function hmRooms(){
   var out = HM_ROOMS.map(function(r){ return { id:r.id, emoji:r.emoji, name:r.name, grad:r.grad }; });
   var rs = hmData().rooms || {}, extra = [];
   for(var k in rs){
     var r = rs[k];
-    if(r && typeof r === "object" && r.name) extra.push({ id:k, emoji:r.emoji || "🏷️", name:String(r.name), grad:HM_EXTRA_GRAD, custom:true, order:hmNum(r.order), ts:hmNum(r.ts) });
+    if(r && typeof r === "object" && r.name) extra.push({ id:k, emoji:hmEmoji(r.emoji, "🏷️"), name:String(r.name), grad:HM_EXTRA_GRAD, custom:true, order:hmNum(r.order), ts:hmNum(r.ts) });
   }
   extra.sort(function(a, b){ return (a.order - b.order) || (a.ts - b.ts); });
   return out.concat(extra);
@@ -2625,14 +2631,13 @@ function openItem(id, opts){
   for(var i = 1; i <= 36; i++) io += '<option value="' + i + '">' + (i === 1 ? "Peşin" : i + " ay") + '</option>';
   gid("iInst").innerHTML = io;
   gid("iInst").value = String(inst);
-  var first = it && it.status === "bought" && it.firstMonth < cur ? it.firstMonth : cur, mo = "";
-  for(var k = 0; k <= 24; k++){
-    var m = hmAddM(first, k);
-    if(m !== first && m < cur) continue;
-    mo += '<option value="' + m + '">' + hmMonthName(m) + '</option>';
-  }
+  // bu ay + 24 ay; ürünün kendi ilk taksit ayı bu aralığın dışındaysa o da eklenir
+  var own = it && it.status === "bought" && raw.firstMonth ? it.firstMonth : null, mon = [], mo = "";
+  for(var k = 0; k <= 24; k++) mon.push(hmAddM(cur, k));
+  if(own && mon.indexOf(own) < 0){ mon.push(own); mon.sort(); }
+  mon.forEach(function(m){ mo += '<option value="' + m + '">' + hmMonthName(m) + '</option>'; });
   gid("iMonth").innerHTML = mo;
-  gid("iMonth").value = it && it.status === "bought" && raw.firstMonth ? it.firstMonth : cur;
+  gid("iMonth").value = own || cur;
   gid("iDel").style.display = raw ? "" : "none";
   hmItemForm();
   if(typeof hmFilesBox === "function") hmFilesBox();
@@ -2798,6 +2803,7 @@ function hmShowFile(data, win){
       var url = URL.createObjectURL(new Blob([arr], { type:"application/pdf" }));
       if(win) win.location.href = url;
       else if(!window.open(url, "_blank")) alert("PDF açılamadı: tarayıcı yeni pencereyi engelledi 😕");
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
     }catch(e){ if(win && win.close) win.close(); alert("PDF açılamadı 😕"); }
     return;
   }
@@ -2814,16 +2820,32 @@ function hmViewFile(fid){
   if(meta.type === "application/pdf"){ try{ win = window.open("", "_blank"); }catch(e){ win = null; } }
   state.db.ref("files/" + fid).once("value").then(function(snap){
     var v = snap.val();
-    if(!v || !v.data){ if(win && win.close) win.close(); alert("Dosya bulunamadı 😕"); return; }
+    if(!v || !v.data){
+      if(win && win.close) win.close();
+      if(confirm("Dosya bulunamadı 😕 Başka telefondan silinmiş olabilir.\nListeden kaldırılsın mı?")) hmDropFile(meta.item || null, fid);
+      if(typeof hmFilesBox === "function") hmFilesBox();
+      return;
+    }
     hm.fileCache[fid] = v.data;
     hmShowFile(v.data, win);
   }).catch(function(){ if(win && win.close) win.close(); alert("Dosya açılamadı 😕"); });
 }
 function hmDropFile(itemId, fid){
-  if(state.db) state.db.ref("files/" + fid).set(null).catch(function(){});
+  // önce "silinecek" diye not düş (çevrimdışı kuyrukta kalıcı); files/ silinince not kalkar
+  op("home/fileTrash/" + fid, true);
+  hmTrashOne(fid);
   delete hm.fileCache[fid];
   op("home/fileMeta/" + fid, null);
   if(itemId) op("home/items/" + itemId + "/files/" + fid, null);
+}
+function hmTrashOne(fid){
+  if(!hmOnline()) return;
+  state.db.ref("files/" + fid).set(null).then(function(){ op("home/fileTrash/" + fid, null); }).catch(function(){});
+}
+/* Bağlantı gelince yarım kalan dosya silmelerini bitir */
+function hmFlushTrash(){
+  if(!hmOnline()) return;
+  Object.keys(hmData().fileTrash || {}).forEach(hmTrashOne);
 }
 function hmDelFile(itemId, fid){
   if(!hmOnline()){ showToast("📶 İnternet gerekli: dosyayı silmek için bağlanın"); return; }
@@ -2858,7 +2880,7 @@ function hmJars(incArchived){
     if(j.archived && !incArchived) continue;
     var month = 0;
     hmJarTx(k).forEach(function(t){ if(t.amt > 0 && hmMonth(t.ts) === cur) month += t.amt; });
-    out.push({ id:k, name:String(j.name).trim(), emoji: j.emoji || "🫙", goal: Math.max(0, hmNum(j.goal)), itemId: j.itemId || null,
+    out.push({ id:k, name:String(j.name).trim(), emoji: hmEmoji(j.emoji, "🫙"), goal: Math.max(0, hmNum(j.goal)), itemId: j.itemId || null,
       ts:hmNum(j.ts), archived: !!j.archived, doneTs:hmNum(j.doneTs), bal:hmJarBal(k), month:month });
   }
   out.sort(function(a, b){ return a.ts - b.ts; });
@@ -2870,12 +2892,12 @@ function hmJarTotalBox(){
   var s = 0; js.forEach(function(j){ s += j.bal; });
   return '<div><small>Kumbarada</small><b>' + hmN(s) + '</b></div>';
 }
-function hmJarPct(j){ return j.goal ? Math.min(1, j.bal / j.goal) : Math.min(.9, j.bal / 40000); }
+function hmJarPct(j){ var b = Math.max(0, j.bal); return j.goal ? Math.min(1, b / j.goal) : Math.min(.9, b / 40000); }
 function hmMiniJar(j, key){
   var p = hmJarPct(j), fy = (26 - p * 18).toFixed(1), id = "kbcl" + key + j.id;
   var path = "M7 3h10v3c4 2 5 5 5 9v9c0 3-2 5-5 5H7c-3 0-5-2-5-5v-9c0-4 1-7 5-9z";
   return '<svg viewBox="0 0 24 30" aria-hidden="true"><clipPath id="' + id + '"><path d="' + path + '"/></clipPath>' +
-    '<path d="' + path + '" fill="rgba(255,255,255,.85)" stroke="#d9b3c3" stroke-width="1.4"/>' +
+    '<path d="' + path + '" fill="rgba(255,255,255,.85)" stroke-width="1.4" style="stroke:var(--teal);stroke-opacity:.45"/>' +
     '<g clip-path="url(#' + id + ')"><rect x="0" y="' + fy + '" width="24" height="30" fill="#e9bf5c"/>' +
     (p > .05 ? '<circle cx="8" cy="' + (+fy + 2.5) + '" r="1.6" fill="#f9e3a3"/><circle cx="15" cy="' + (+fy + 4) + '" r="1.4" fill="#c8922e"/>' : '') +
     '</g><rect x="6" y="0" width="12" height="4" rx="1.5" fill="#c8922e"/></svg>';
@@ -2919,8 +2941,10 @@ function renderJar0(){
   }).join("") + '<button class="kbjb add" onclick="openJarNew()">＋ Yeni kumbara</button>';
   if(!hm.kbCounting) gid("kbTot").innerHTML = hmN(j.bal) + '<span>₺</span>';
   var left = j.goal - j.bal;
-  gid("kbSub").innerHTML = j.goal
-    ? (left > 0.005 ? 'Hedefe <em>' + hmN(left) + ' ₺</em> kaldı, %' + Math.min(99, Math.round(j.bal / j.goal * 100)) + ' doldu' : '<em>Hedefe ulaştınız 🎉</em>')
+  gid("kbSub").innerHTML = j.bal < -0.005
+    ? '<em>⚠️ İki telefondan aynı anda çekilmiş, kumbara ' + hmN(-j.bal) + ' ₺ eksiye düştü.</em> Fark kadar para atınca düzelir.'
+    : j.goal
+    ?(left > 0.005 ? 'Hedefe <em>' + hmN(left) + ' ₺</em> kaldı, %' + Math.min(99, Math.round(j.bal / j.goal * 100)) + ' doldu' : '<em>Hedefe ulaştınız 🎉</em>')
     : 'Hedef yok, biriktikçe dolar. Bu ay <em>+' + hmN(j.month) + ' ₺</em>';
   gid("kbWho").innerHTML = HM_WHO.map(function(w){
     return '<button aria-pressed="' + (hm.jWho === w.p) + '" onclick="hmJWho(\'' + w.p + '\')">' + w.emoji + ' ' + escapeHtml(w.name) + '</button>';
@@ -2944,7 +2968,7 @@ function jarPut(who, amt){
   if(!(amt > 0)){ alert("Önce bir tutar seçin 🙂"); return; }
   var before = j.bal, reached = j.goal > 0 && before < j.goal && before + amt >= j.goal;
   op("home/jarTx/" + j.id + "/" + rid("x"), { who: who === "p1" ? "p1" : "p2", amt: amt, ts: Date.now() });
-  kbFx(before, before + amt, "+" + hmN(amt) + " ₺, " + hmWho(who).name, "#3f8f66");
+  kbFx(before, before + amt, "+" + hmN(amt) + " ₺, " + hmWho(who).name, "var(--ok)");
   if(reached) setTimeout(kbGoal, hmCalm() || typeof requestAnimationFrame !== "function" ? 0 : 1400);
 }
 function jarTake(amt){
@@ -2953,7 +2977,7 @@ function jarTake(amt){
   if(!(amt > 0)){ alert("Önce bir tutar seçin 🙂"); return; }
   if(amt > j.bal + 0.005){ alert("Kumbarada o kadar yok 🙂 (" + hmN(j.bal) + " ₺ var)"); return; }
   op("home/jarTx/" + j.id + "/" + rid("x"), { who: hm.jWho, amt: -amt, ts: Date.now(), note: "Kumbaradan çekildi" });
-  kbFx(j.bal, j.bal - amt, "−" + hmN(amt) + " ₺", "#b4547a");
+  kbFx(j.bal, j.bal - amt, "−" + hmN(amt) + " ₺", "var(--teal)");
 }
 function kbGoal(){
   var j = hmJarOf(hm.jar); if(!j) return;
@@ -2983,8 +3007,19 @@ function hmBeforeSave(id, rec, old, e){
     e.cover = hmJarCoverFor(rec.price);
     if(e.cover > 0){ rec.jarId = e.jar; rec.jarCover = e.cover; }
   }
+  // fiyat kumbaradan ödenenin altına indiyse fark kumbaraya döner
+  e.refund = null;
+  if(!e.jar && rec.status === "bought" && rec.jarId && hmNum(rec.jarCover) > rec.price + 0.005){
+    e.refund = { jar: rec.jarId, amt: Math.round((hmNum(rec.jarCover) - rec.price) * 100) / 100 };
+    rec.jarCover = rec.price;
+  }
 }
 function hmAfterSave(id, rec, e){
+  if(e.refund){
+    op("home/jarTx/" + e.refund.jar + "/" + rid("x"), { who: hm.jWho, amt: e.refund.amt, ts: Date.now(), note: "↩️ " + rec.name + " fiyatı düştü, fark iade" });
+    op("home/jars/" + e.refund.jar + "/archived", null);
+    op("home/jars/" + e.refund.jar + "/doneTs", null);
+  }
   if(e.jar && e.cover > 0){
     op("home/jarTx/" + e.jar + "/" + rid("x"), { who: hm.jWho, amt: -e.cover, ts: Date.now(), note: "🛍️ " + rec.name + " alındı" });
     if(hmJarBal(e.jar) <= 0.005){ op("home/jars/" + e.jar + "/archived", true); op("home/jars/" + e.jar + "/doneTs", Date.now()); }
@@ -3349,7 +3384,7 @@ function saveJar(){
   var name = gid("jName").value.trim();
   if(!name){ alert("Kumbaraya bir ad verin 🙂"); return; }
   var id = hm.jarEdit || rid("j"), old = (hmData().jars || {})[id] || {};
-  var rec = { name:name, emoji: gid("jEmoji").value.trim() || "🫙", goal: Math.max(0, hmAmt(gid("jGoal").value)), ts: old.ts || Date.now() };
+  var rec = { name:name, emoji: hmEmoji(gid("jEmoji").value, "🫙"), goal: Math.max(0, hmAmt(gid("jGoal").value)), ts: old.ts || Date.now() };
   if(gid("jItem").value) rec.itemId = gid("jItem").value;
   if(old.archived) rec.archived = true;
   if(old.doneTs) rec.doneTs = old.doneTs;

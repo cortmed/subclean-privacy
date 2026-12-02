@@ -1010,3 +1010,118 @@ test("PDF başka telefonda: pencere dokunuşta hemen açılır, veri gelince PDF
   await a.settle();
   assert.equal(opened[0].location.href, "blob:x");
 });
+
+/* ---------------- Ertelenen küçük sorunlar ---------------- */
+
+test("tutar yanında TL / ₺ yazılsa da doğru okunur", async () => {
+  const a = await homeApp();
+  const f = a.ctx.hmAmt;
+  assert.equal(f("60.000 TL"), 60000);
+  assert.equal(f("60.000tl"), 60000);
+  assert.equal(f("₺1.250,50"), 1250.5);
+  assert.equal(f("1.234 ₺"), 1234);
+  assert.equal(f("abc"), 0);
+});
+
+test("kumbara ve oda emojisi ekrana HTML olarak basılmaz", async () => {
+  const bad = '<img src=x onerror=alert(1)>';
+  const a = await homeApp({ items: { h1: Object.assign(clone(TV), { room: "r9" }) },
+    rooms: { r9: { name: "Balkon", emoji: bad, order: 1, ts: 1 } },
+    jars: { j1: { name: "Kenara", emoji: bad, goal: 0, ts: 1 } } });
+  a.ctx.openHome();
+  a.ctx.openJar("j1");
+  for(const id of ["hm", "hmJars", "kbShelf"]) assert.doesNotMatch(a.html(id), /<img/i, id);
+});
+
+test("iki telefondan aynı anda çekilip kumbara eksiye düşerse uyarı çıkar, çizim bozulmaz", async () => {
+  const a = await homeApp({ jars: { j1: { name: "Kenara", emoji: "🫙", goal: 5000, ts: 1 } },
+    jarTx: { j1: { x1: { who: "p2", amt: 1000, ts: DEC }, x2: { who: "p1", amt: -1000, ts: DEC + 1 }, x3: { who: "p2", amt: -500, ts: DEC + 2 } } } });
+  a.ctx.openHome();
+  a.ctx.openJar("j1");
+  assert.match(strip(a.html("kbSub")), /aynı anda/);
+  const svg = a.ctx.hmMiniJar(a.ctx.hmJarOf("j1"), "t");
+  const y = +/<rect x="0" y="([\d.]+)"/.exec(svg)[1];
+  assert.ok(y <= 26, "dolgu kavanozun dışına taşmamalı: " + y);
+});
+
+test("kumbaradan alınan ürünün fiyatı düşünce fark kumbaraya iade edilir", async () => {
+  const a = await homeApp(jarHome(22000));
+  a.ctx.openJar("j2"); a.ctx.jarBuy(); a.ctx.saveItem();
+  await a.settle();
+  assert.equal(a.ctx.hmJarBal("j2"), 0);
+  a.ctx.openItem("h3");
+  fillItem(a, { price: "18.000" });
+  a.ctx.saveItem();
+  await a.settle();
+  const it = homeItemsOf(a).h3;
+  assert.equal(it.price, 18000); assert.equal(it.jarCover, 18000);
+  assert.equal(a.ctx.hmJarBal("j2"), 4000);
+  assert.ok(txOf(a, "j2").some(t => t.amt === 4000 && /fark/.test(t.note)));
+  assert.ok(!a.data().home.jars.j2.archived);
+  // fiyat yükselirse kumbaradan ek para çekilmez, fark taksite gider
+  a.ctx.openItem("h3"); fillItem(a, { price: "25.000" }); a.ctx.saveItem();
+  await a.settle();
+  assert.equal(homeItemsOf(a).h3.jarCover, 18000);
+  assert.equal(a.ctx.hmJarBal("j2"), 4000);
+});
+
+test("diğer telefondan silinmiş dosya: 'bulunamadı' deyince listeden kaldırılabilir", async () => {
+  const a = await homeApp({ items: { h1: Object.assign(clone(TV), { files: { f1: true } }) },
+    fileMeta: { f1: { item: "h1", name: "fis.jpg", type: "image/jpeg", size: 10, ts: 1 } } });
+  a.ctx.hmViewFile("f1");
+  await a.settle();
+  assert.match(a.confirms[a.confirms.length - 1] || "", /bulunamadı/i);
+  assert.equal((a.data().home.fileMeta || {}).f1, undefined);
+  assert.equal((homeItemsOf(a).h1.files || {}).f1, undefined);
+});
+
+test("internetsizken silinen ürünün dosyası bağlanınca files/ altından da silinir", async () => {
+  const a = await homeApp({ items: { h1: clone(TV) } });
+  fakeDownscale(a);
+  a.ctx.openItem("h1");
+  a.ctx.hmAddFiles({ files: [IMG] });
+  await a.settle();
+  const fid = Object.keys(filesOf(a))[0];
+  a.fb.setConnected(false);
+  a.ctx.openItem("h1"); a.ctx.delItem();
+  await a.settle();
+  assert.ok(filesOf(a)[fid], "çevrimdışıyken henüz silinmedi");
+  a.fb.setConnected(true);
+  await a.settle(); await a.settle();
+  assert.equal(filesOf(a)[fid], undefined);
+  assert.equal(((a.fb.server.app.home || {}).fileTrash || {})[fid], undefined);
+});
+
+test("PDF açıldıktan sonra geçici adres bir süre sonra bırakılır", async () => {
+  const a = await homeApp();
+  const revoked = [];
+  a.ctx.open = () => ({ location: {} });
+  a.ctx.atob = s => Buffer.from(s, "base64").toString("binary");
+  a.ctx.Blob = function(parts, o){ this.type = o.type; };
+  a.ctx.URL = { createObjectURL: () => "blob:x", revokeObjectURL: u => revoked.push(u) };
+  a.timers.length = 0;
+  a.ctx.hmShowFile("data:application/pdf;base64,QQ==");
+  a.timers.forEach(t => t.fn());
+  assert.deepEqual(revoked, ["blob:x"]);
+});
+
+test("ay seçicide ürünün kendi ilk taksit ayı her zaman bulunur", async () => {
+  const a = await homeApp({ items: {
+    o1: Object.assign(clone(TV), { firstMonth: "2024-01", inst: 36 }),
+    f1: Object.assign(clone(BUZ), { firstMonth: "2029-06" }) } });
+  for(const [id, m] of [["o1", "2024-01"], ["f1", "2029-06"]]){
+    a.ctx.openItem(id);
+    const h = a.html("iMonth");
+    assert.match(h, new RegExp('value="' + m + '"'), id);
+    assert.match(h, /value="2026-12"/, id + " bu ay da seçilebilmeli");
+    assert.equal(a.el("iMonth").value, m);
+  }
+});
+
+test("mini kavanoz ve kumbara yazısı tema renklerini kullanır", async () => {
+  const a = await homeApp({ jars: { j1: { name: "Kenara", emoji: "🫙", goal: 0, ts: 1 } } });
+  const svg = a.ctx.hmMiniJar(a.ctx.hmJarOf("j1"), "t");
+  assert.doesNotMatch(svg, /#d9b3c3/);
+  assert.match(svg, /var\(--/);
+  assert.doesNotMatch(a.ctx.jarPut.toString() + a.ctx.jarTake.toString(), /#3f8f66|#b4547a/);
+});
