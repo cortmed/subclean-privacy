@@ -659,3 +659,93 @@ test("ana ekranda kumbara şeridi ve 'Kumbarada' toplamı", async () => {
   assert.ok(jars.includes("Kenara") && jars.includes("Bulaşık makinesi") && jars.includes("Yeni kumbara"), jars);
   assert.match(a.html("hmJars"), /openJar\('j2'\)/);
 });
+
+/* ---------------- Görev 6: kumbara fiziği ---------------- */
+
+function kbWeight(a){
+  return a.ctx.kb.bodies.filter(b => !b.leaving).reduce((s, b) => s + a.ctx.KB_SPR_W[b.t], 0) + a.ctx.kb.pending;
+}
+
+test("kumbara canvas/rAF olmadan çökmez; para ağırlığı bakiyeyle orantılı", async () => {
+  const a = await homeApp(jarHome(22000));
+  a.ctx.openJar("j2");
+  assert.ok(Math.abs(a.ctx.kb.unit - 22000 / 92) < 0.01);
+  assert.ok(Math.abs(kbWeight(a) - 92) <= 1.5, "ağırlık " + kbWeight(a));
+  a.ctx.jarPut("p2", 2390); a.runTimeouts();
+  assert.ok(Math.abs(kbWeight(a) - (24390 / a.ctx.kb.unit)) <= 1.5, "ağırlık " + kbWeight(a));
+  a.ctx.jarTake(12000);
+  assert.ok(Math.abs(kbWeight(a) - (12390 / a.ctx.kb.unit)) <= 1.5, "ağırlık " + kbWeight(a));
+  // tüm paralar kavanozun içinde kalır
+  for(const b of a.ctx.kb.bodies.filter(b => !b.leaving)){
+    assert.ok(b.y <= a.ctx.KB_GEO.BOT && b.y > a.ctx.KB_GEO.NECK_T - 60, "y " + b.y);
+    assert.ok(Math.abs(b.x - a.ctx.KB_GEO.CX) <= a.ctx.KB_GEO.BODY_HW + 1, "x " + b.x);
+  }
+});
+
+test("ilgisiz veri değişince kumbara yeniden kurulmaz", async () => {
+  const a = await homeApp(jarHome(14500));
+  a.ctx.openJar("j2");
+  const arr = a.ctx.kb.bodies, n = arr.length, first = arr[0];
+  a.ctx.op("home/items/h1", clone(TV));
+  await a.settle();
+  assert.equal(a.ctx.kb.bodies.length, n);
+  assert.equal(a.ctx.kb.bodies[0], first);
+  // başka telefondan para gelirse paralar eklenir, sıfırlanmaz
+  a.ctx.op("home/jarTx/j2/xuzak", { who: "p1", amt: 2390, ts: DEC });
+  await a.settle(); a.runTimeouts();
+  assert.ok(a.ctx.kb.bodies.includes(first));
+  assert.ok(Math.abs(kbWeight(a) - 16890 / a.ctx.kb.unit) <= 1.5);
+});
+
+test("kumbara değişince veya hedef değişince yeniden dolar", async () => {
+  const a = await homeApp(jarHome(14500, { jarTx: { j1: { x1: { who: "p1", amt: 3000, ts: DEC } }, j2: { x1: { who: "p2", amt: 14500, ts: DEC } } } }));
+  a.ctx.openJar("j2");
+  a.ctx.openJar("j1");
+  assert.equal(a.ctx.kb.jarId, "j1");
+  assert.ok(Math.abs(kbWeight(a) - 3000 / 250) <= 1.5);
+});
+
+function kbInside(a){
+  const g = a.ctx.KB_GEO;
+  return a.ctx.kb.bodies.filter(b => !b.leaving).every(b => b.y <= g.BOT && b.y >= g.NECK_T - 10 &&
+    Math.abs(b.x - g.CX) <= a.ctx.kbHw(Math.min(b.y, g.BOT)) + 1);
+}
+test("büyük bakiye kavanozu taşırmaz (hedefsiz ve hedefin çok üstü)", async () => {
+  for(let r = 0; r < 5; r++){
+    const a = await homeApp(jarHome(0, { jarTx: { j1: { x1: { who: "p1", amt: 1000000, ts: DEC } } } }));
+    a.ctx.openJar("j1");
+    assert.ok(kbWeight(a) <= 116, "ağırlık " + kbWeight(a));
+    assert.ok(kbInside(a), "paralar kavanoz dışında");
+    a.ctx.jarPut("p1", 400000); a.runTimeouts();
+    assert.ok(kbWeight(a) <= 120, "ağırlık " + kbWeight(a));
+    assert.ok(kbInside(a), "paralar kavanoz dışında (2)");
+    const b = await homeApp(jarHome(66000));
+    b.ctx.openJar("j2");
+    assert.ok(kbWeight(b) <= 116 && kbInside(b), "hedefli taşma " + kbWeight(b));
+  }
+});
+
+test("animasyonlu modda paralar sırayla düşer; reduced motion'da anında yerleşir", async () => {
+  const a = await homeApp(jarHome(5000));
+  a.ctx.requestAnimationFrame = () => 0;
+  a.ctx.openJar("j2");
+  const w0 = kbWeight(a);
+  a.ctx.jarPut("p2", 5000);
+  assert.ok(a.ctx.kb.pending > 0, "bekleyen para olmalı");
+  a.runTimeouts();
+  assert.equal(a.ctx.kb.pending, 0);
+  assert.ok(kbWeight(a) > w0);
+  a.ctx.matchMedia = () => ({ matches: true });
+  a.ctx.jarPut("p2", 5000);
+  assert.equal(a.ctx.kb.pending, 0);
+  assert.ok(Math.abs(kbWeight(a) - 15000 / a.ctx.kb.unit) <= 1.5);
+});
+
+test("kumbara kapanınca döngü durur, salla çökmez", async () => {
+  const a = await homeApp(jarHome(5000));
+  a.ctx.openJar("j2");
+  a.ctx.kbShake();
+  a.ctx.closeJar();
+  assert.equal(a.ctx.kb.running, false);
+  assert.ok(!a.el("kb").classList.contains("open"));
+});
