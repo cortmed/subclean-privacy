@@ -188,3 +188,101 @@ test("odalar: varsayılanlar + özel oda sırası", async () => {
   assert.deepEqual(ids.slice(0, 6), ["salon", "mutfak", "yatak", "banyo", "antre", "diger"]);
   assert.equal(ids[6], "r1");
 });
+
+/* ---------------- Görev 2: ana ekran ---------------- */
+
+const HM_IDS = ["hmTotal", "hmStrip", "hmPeople", "hmFinish", "hmJars", "hmRoomsRow", "hmList"];
+function hmAll(a){ return HM_IDS.map(id => a.html(id) || "").join(" "); }
+function count(s, sub){ return s.split(sub).length - 1; }
+
+test("başlıkta 🏠 düğmesi var; Yuvamız açılır ve kapanır", async () => {
+  const { HTML } = require("./harness");
+  assert.match(HTML, /onclick="openHome\(\)"[^>]*aria-label="Yuvamız"/);
+  const a = await homeApp({ items: { h1: TV } });
+  a.ctx.openHome();
+  assert.ok(a.el("hm").classList.contains("open"));
+  a.ctx.closeHome();
+  assert.ok(!a.el("hm").classList.contains("open"));
+});
+
+test("toplam kartı ve kişi kutuları doğru (önce Buket)", async () => {
+  const a = await homeApp({ items: { h1: TV, h2: BUZ,
+    h3: { name: "Koltuk", room: "salon", status: "todo", price: 45000, ts: 3 } } });
+  a.ctx.openHome();
+  const top = strip(a.html("hmTotal"));
+  assert.ok(top.includes(tl(90000)), top);
+  assert.ok(top.includes("~45.000"), top);
+  assert.ok(top.includes("Ağustos 2027"), top);
+  const ppl = strip(a.html("hmPeople"));
+  assert.ok(ppl.indexOf("Buket") > -1 && ppl.indexOf("Buket") < ppl.indexOf("Ahmed"), ppl);
+  assert.equal(count(ppl, tl(5833.33)), 2, ppl);
+  assert.equal(count(a.html("hmPeople"), "hmPay("), 2);
+});
+
+test("ay şeridi durum sınıfları; varsayılan seçili ay ödenmemiş en eski ay", async () => {
+  const a = await homeApp({ items: { h1: TV }, pays: {
+    "2026-12": { p1: { ts: 1, amt: 3333.34 }, p2: { ts: 1, amt: 3333.34 } },
+    "2027-01": { p2: { ts: 1, amt: 3333.34 } } } });
+  a.ctx.openHome();
+  const s = a.html("hmStrip");
+  assert.match(s, /class="mo paid[^"]*"[^>]*data-m="2026-12"/);
+  assert.match(s, /class="mo half sel"[^>]*data-m="2027-01"/);
+  assert.match(s, /class="mo future[^"]*"[^>]*data-m="2027-02"/);
+  a.ctx.hmPick("2026-12");
+  assert.match(a.html("hmStrip"), /class="mo paid sel"[^>]*data-m="2026-12"/);
+  assert.match(a.html("hmPeople"), /hmUnpay\('2026-12','p2'\)/);
+});
+
+test("yarım ödenen kişi kutusu kalan tutarı ve tekrar Ödedim'i gösterir", async () => {
+  const a = await homeApp({ items: { h1: TV, h2: BUZ }, pays: { "2026-12": { p1: { ts: 1, amt: 3333.34 } } } });
+  a.ctx.openHome();
+  const ppl = strip(a.html("hmPeople"));
+  assert.ok(ppl.includes("2.500"), ppl);
+  assert.match(a.html("hmPeople"), /hmPay\('2026-12','p1'\)/);
+});
+
+test("bitiş sırası kartı sıralı ve 'Hepsi bitiyor · Ağustos 2027'", async () => {
+  const a = await homeApp({ items: { h1: TV, h2: BUZ } });
+  a.ctx.openHome();
+  const f = strip(a.html("hmFinish"));
+  assert.ok(f.indexOf("Buzdolabı") > -1 && f.indexOf("Buzdolabı") < f.indexOf("Televizyon"), f);
+  assert.ok(f.includes("Mayıs 2027") && f.includes("Hepsi bitiyor") && f.includes("Ağustos 2027"), f);
+  assert.ok(f.includes("5.833") && f.includes("3.333"), f);
+});
+
+test("oda süzgeci listeyi süzer, alınacak fiyatı ~ önekli", async () => {
+  const a = await homeApp({ items: { h1: TV, h2: BUZ,
+    h3: { name: "Bulaşık makinesi", room: "mutfak", status: "todo", price: 22000, ts: 3, note: "sessiz olsun" } } });
+  a.ctx.openHome();
+  const rooms = strip(a.html("hmRoomsRow"));
+  assert.ok(rooms.includes("Tümü") && rooms.includes("Salon") && rooms.includes("Mutfak"), rooms);
+  assert.ok(!rooms.includes("Banyo"), "boş oda gösterilmez");
+  a.ctx.hmRoom("mutfak");
+  const l = strip(a.html("hmList"));
+  assert.ok(l.includes("Buzdolabı") && l.includes("Bulaşık makinesi"), l);
+  assert.ok(!l.includes("Televizyon"), l);
+  assert.ok(l.includes("~22.000") && l.includes("sessiz olsun") && l.includes("0/6"), l);
+});
+
+test("boş durum daveti; kıyas dili, NaN ve undefined yok", async () => {
+  const e = await homeApp();
+  e.ctx.openHome();
+  assert.ok(strip(e.html("hmTotal")).includes("İlk ürününüzü ekleyin"));
+  const a = await homeApp({ items: { h1: TV, h2: BUZ, h9: { name: "q", price: 10, status: "bought", inst: 0 } },
+    pays: { "2026-12": { p2: { ts: 1, amt: 100 } } } });
+  a.ctx.openHome();
+  for(const x of [hmAll(e), hmAll(a)]){
+    assert.doesNotMatch(x, /NaN|undefined|null|\bvs\b|daha çok|fazla ödemiş|adil/);
+  }
+});
+
+test("Yuvamız açıkken op sonrası ekran güncellenir; eski veri değişmez", async () => {
+  const a = await homeApp({ items: { h1: TV } });
+  const before = clone({ trips: a.fb.server.app.trips, events: a.fb.server.app.events, bohca: a.fb.server.app.bohca, activeTrip: a.fb.server.app.activeTrip });
+  a.ctx.openHome();
+  a.ctx.op("home/items/h2", clone(BUZ));
+  await a.settle();
+  assert.ok(strip(a.html("hmTotal")).includes(tl(90000)));
+  const s = a.fb.server.app;
+  assert.deepEqual(clone({ trips: s.trips, events: s.events, bohca: s.bohca, activeTrip: s.activeTrip }), before);
+});

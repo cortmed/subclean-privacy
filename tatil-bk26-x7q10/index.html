@@ -447,6 +447,114 @@ html[data-theme=gece] .cenames{color:var(--teal-dark);}
 .bitem.done .bst{background:var(--okbg); color:var(--oktx);}
 .card.flash{animation:cflash 1.4s ease;}
 @keyframes cflash{0%,100%{box-shadow:0 1px 3px rgba(0,0,0,.05);} 30%{box-shadow:0 0 0 3px var(--teal);}}
+/* ---------------- 🏠 Yuvamız ---------------- */
+:root{ --hmdue:#fef3c7; --hmduetx:#92400e; --hmlate:#fee2e2; --hmlatetx:#991b1b; }
+html[data-theme=gece]{ --hmdue:#422006; --hmduetx:#fcd34d; --hmlate:#450a0a; --hmlatetx:#fca5a5; }
+.hm{position:fixed; inset:0; z-index:90; display:none; overflow-y:auto; background:var(--bg);
+  padding-bottom:calc(110px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch;}
+.hm.open{display:block; animation:fadein .25s ease both;}
+.hmhead .wrap{justify-content:flex-start; gap:12px;}
+.hmhead .iconbtn{font-size:26px; line-height:1;}
+.hmtitle h1{font-size:20px;}
+.hm .card h2.hmh2{display:flex; justify-content:space-between; gap:8px;}
+.hm .card h2.hmh2 span:last-child{text-transform:none; letter-spacing:0; color:var(--ink); font-weight:700;}
+.hmtop{position:relative; overflow:hidden; color:#fff; border-radius:22px; padding:16px; margin-bottom:14px;
+  background:linear-gradient(150deg,var(--teal) 0%,var(--teal) 45%,var(--gold) 160%);
+  box-shadow:0 8px 24px rgba(0,0,0,.12);}
+html[data-theme=nisan] .hmtop{background:linear-gradient(150deg,#8f3b5e 0%,#b4547a 55%,#d98aa5 100%);}
+.hmtop:after{content:""; position:absolute; right:-50px; top:-50px; width:150px; height:150px; border-radius:50%;
+  background:rgba(242,207,126,.22);}
+.hmtop>*{position:relative; z-index:1;}
+.hmtop .k{font-size:12.5px; opacity:.88;}
+.hmtop .v{font-size:34px; font-weight:850; letter-spacing:-.02em; margin:2px 0 12px; font-variant-numeric:tabular-nums;}
+.hmtg{display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:6px;}
+.hmtg div{background:rgba(255,255,255,.16); border-radius:12px; padding:8px 9px;}
+.hmtg small{display:block; font-size:10.5px; opacity:.88;}
+.hmtg b{font-size:15px; font-variant-numeric:tabular-nums;}
+.hmpbar{height:7px; background:rgba(255,255,255,.25); border-radius:99px; overflow:hidden; margin-top:12px;}
+.hmpbar i{display:block; height:100%; background:#fff; border-radius:99px; transition:width .6s ease;}
+.hmtop .foot{font-size:11.5px; opacity:.88; margin-top:6px;}
+.hmempty{text-align:center; padding:26px 16px;}
+.hmempty .e{font-size:54px;}
+.hmempty b{display:block; font-size:18px; margin:8px 0 4px;}
+.hmempty p{color:var(--muted); font-size:14px; line-height:1.5;}
+.hmempty button{margin-top:14px; border:0; border-radius:14px; padding:12px 20px; font-weight:800; font-size:15px;
+  color:#fff; background:var(--teal); cursor:pointer;}
+.hmstrip{display:flex; gap:6px; overflow-x:auto; padding:3px 2px 8px; scrollbar-width:none;}
+.hmstrip::-webkit-scrollbar{height:0;}
+.hmstrip .mo{flex:none; width:56px; border-radius:14px; padding:8px 3px 7px; text-align:center; background:var(--bg);
+  border:1.5px solid var(--line); cursor:pointer; font-family:inherit; color:var(--ink);}
+.hmstrip .mo .m{display:block; font-size:11px; color:var(--muted); font-weight:700;}
+.hmstrip .mo .m small{display:block; font-size:9px; font-weight:600;}
+.hmstrip .mo .b{height:48px; display:flex; align-items:flex-end; justify-content:center; margin:5px 0 4px;}
+.hmstrip .mo .b i{width:18px; min-height:4px; border-radius:6px 6px 3px 3px;
+  background:linear-gradient(180deg,var(--teal-light),var(--teal));}
+.hmstrip .mo .v{display:block; font-size:10.5px; font-weight:800; font-variant-numeric:tabular-nums;}
+.hmstrip .mo.paid .b i{background:linear-gradient(180deg,#86efac,var(--ok));}
+.hmstrip .mo.half .b i{background:linear-gradient(180deg,#fcd34d,var(--amber));}
+.hmstrip .mo.late{background:var(--hmlate); border-color:var(--red);}
+.hmstrip .mo.late .b i{background:linear-gradient(180deg,#fca5a5,var(--red));}
+.hmstrip .mo.now{border-color:var(--teal);}
+.hmstrip .mo.sel{box-shadow:0 0 0 3px var(--teal-light); border-color:var(--teal);}
+.hmpeople{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;}
+.hmpeople .none{grid-column:1/-1; text-align:center; color:var(--muted); font-size:14px; padding:10px;}
+.hmbp{border-radius:16px; padding:12px 10px; text-align:center; background:var(--teal-light); color:var(--ink);}
+html[data-theme=gece] .hmbp{background:#16243a;}
+.hmbp.paid{background:var(--okbg);}
+.hmbp.half{background:var(--hmdue);}
+.hmbp .n{font-size:12.5px; font-weight:700;}
+.hmbp .a{font-size:18px; font-weight:850; margin:3px 0 8px; font-variant-numeric:tabular-nums;}
+.hmbp .h{font-size:11px; color:var(--hmduetx); font-weight:700; margin:-4px 0 6px;}
+.hmbp button{border:0; border-radius:12px; padding:10px 0; width:100%; font-weight:800; font-size:13.5px; color:#fff;
+  background:var(--teal); cursor:pointer; font-family:inherit; transition:transform .12s;}
+.hmbp button:active{transform:scale(.95);}
+.hmbp.paid button{background:var(--ok);}
+.hmbp.half button{background:var(--amber);}
+.hmtl{position:relative; padding-left:24px;}
+.hmtl:before{content:""; position:absolute; left:8px; top:6px; bottom:6px; width:2px; background:var(--line);}
+.hmtl .x{position:relative; padding:3px 0 13px;}
+.hmtl .x:last-child{padding-bottom:2px;}
+.hmtl .dot{position:absolute; left:-24px; top:3px; width:19px; height:19px; border-radius:50%; background:var(--card);
+  border:2px solid var(--teal); display:grid; place-items:center; font-size:9.5px; font-weight:800; color:var(--teal);}
+.hmtl .x.first .dot{background:var(--teal); color:#fff; box-shadow:0 0 0 4px var(--teal-light);}
+.hmtl .x.end .dot{background:var(--ok); border-color:var(--ok); color:#fff;}
+.hmtl .hh{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+.hmtl .hh b{font-size:14px;}
+.hmtl .hh span{font-size:12px; font-weight:800; color:var(--teal); white-space:nowrap;}
+html[data-theme=gece] .hmtl .hh span{color:var(--teal-dark);}
+.hmtl .x.end .hh span{color:var(--ok);}
+.hmtl .mut, .hmmut{color:var(--muted); font-size:12px;}
+.hmmini{height:5px; background:var(--line); border-radius:9px; margin-top:5px; overflow:hidden;}
+.hmmini i{display:block; height:100%; background:linear-gradient(90deg,var(--teal),var(--gold));}
+.hmtl .after{font-size:11.5px; color:var(--ok); font-weight:700; margin-top:4px;}
+.hmrooms{display:flex; gap:8px; overflow-x:auto; margin:0 -2px 12px; padding:3px 2px 4px; scrollbar-width:none;}
+.hmrooms::-webkit-scrollbar{height:0;}
+.hmroom{flex:none; width:100px; border:0; border-radius:16px; padding:10px; color:#3b2530; text-align:left;
+  cursor:pointer; font-family:inherit;}
+.hmroom.all{background:var(--ink); color:var(--card);}
+.hmroom .e{font-size:22px; display:block;}
+.hmroom .n{font-weight:800; font-size:13px; margin-top:3px; display:block;}
+.hmroom .c{font-size:11px; opacity:.85; display:block;}
+.hmroom.on{outline:3px solid var(--gold); outline-offset:-3px;}
+.hmrhead{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px;}
+.hmrhead b{font-size:15.5px;}
+.hmit{display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); cursor:pointer;}
+.hmrhead + .hmit{border-top:0;}
+.hmck{width:24px; height:24px; border-radius:8px; border:2px solid var(--line); flex:none; display:grid; place-items:center;
+  font-size:13px; color:#fff; background:var(--card); cursor:pointer; padding:0;}
+.hmck.on{background:var(--ok); border-color:var(--ok);}
+.hmit .tx{flex:1; font-size:14px; min-width:0;}
+.hmit .tx small{display:block; color:var(--muted); font-size:11.5px; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.hmit .am{font-weight:800; font-size:13.5px; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums;}
+.hmit .am small{display:block; font-weight:600; color:var(--muted); font-size:10.5px;}
+.hmit .am.todo{color:var(--muted); font-weight:700;}
+.hmtag{font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px; background:var(--okbg); color:var(--oktx);}
+.hmfab{position:fixed; right:18px; bottom:calc(20px + env(safe-area-inset-bottom)); width:58px; height:58px; border-radius:50%;
+  border:0; background:var(--teal); color:#fff; font-size:30px; line-height:1; cursor:pointer; z-index:91;
+  box-shadow:0 8px 20px rgba(0,0,0,.25); transition:transform .12s;}
+html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98); box-shadow:0 8px 20px rgba(180,84,122,.45);}
+.hmfab:active{transform:scale(.92);}
+@media (prefers-reduced-motion: reduce){ .hm.open{animation:none;} .hmpbar i{transition:none;} }
 </style>
 </head>
 <body>
@@ -458,6 +566,7 @@ html[data-theme=gece] .cenames{color:var(--teal-dark);}
       <div class="sub"><span id="syncPill" class="pill off">yerel mod</span></div>
     </div>
     <div class="hbtns">
+      <button class="iconbtn" onclick="openHome()" aria-label="Yuvamız">🏠</button>
       <button class="iconbtn" onclick="goBohca()" aria-label="Bohça">🎁</button>
       <button class="iconbtn" onclick="rwStart()" aria-label="Rewind">✨</button>
       <button class="iconbtn" onclick="openSheet('trips')" aria-label="Defterlerim">📒</button>
@@ -704,6 +813,28 @@ html[data-theme=gece] .cenames{color:var(--teal-dark);}
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="hm" id="hm">
+  <header class="hmhead">
+    <div class="wrap">
+      <button class="iconbtn" onclick="closeHome()" aria-label="Geri">‹</button>
+      <div class="hmtitle"><h1>🏠 Yuvamız</h1><div class="sub">Buket ❤️ Ahmed</div></div>
+    </div>
+  </header>
+  <div class="wrap">
+    <div id="hmTotal"></div>
+    <div class="card" id="hmPayCard">
+      <h2 class="hmh2"><span>Aylık taksit · kişi başı</span><span id="hmSelName"></span></h2>
+      <div class="hmstrip" id="hmStrip"></div>
+      <div class="hmpeople" id="hmPeople"></div>
+    </div>
+    <div class="card" id="hmFinish"></div>
+    <div id="hmJars"></div>
+    <div class="hmrooms" id="hmRoomsRow"></div>
+    <div id="hmList"></div>
+  </div>
+  <button class="hmfab" id="hmFab" onclick="openItem()" aria-label="Ürün ekle">＋</button>
+</div>
 
 <div class="rw" id="rw">
   <div class="rwbars" id="rwBars"></div>
@@ -2019,6 +2150,160 @@ function hmAfterShare(){
   var m = hmAddM(f[0].end, 1);
   return { month:m, from: hmShare(f[0].end), to: hmShare(m) };
 }
+
+/* ---------------- Yuvamız: ekran ---------------- */
+var hm = { open:false, room:"all", month:null };
+var HM_WHO = [ { p:"p2", emoji:"👰", name:P2 }, { p:"p1", emoji:"🤵", name:P1 } ];
+function hmN(n){ return new Intl.NumberFormat("tr-TR", {maximumFractionDigits:0}).format(Math.round(n)); }
+function hmRoomOf(id){
+  var rs = hmRooms();
+  for(var i = 0; i < rs.length; i++) if(rs[i].id === id) return rs[i];
+  return rs[5];
+}
+function hmMonthsBetween(a, b){ return (+b.slice(0,4) - +a.slice(0,4)) * 12 + (+b.slice(5,7) - +a.slice(5,7)); }
+function hmDefMonth(){
+  var ms = hmMonths();
+  for(var i = 0; i < ms.length; i++) if(hmMState(ms[i]) !== "paid") return ms[i];
+  return ms.length ? ms[ms.length - 1] : hmMonth(Date.now());
+}
+function openHome(){
+  hm.open = true; hm.month = null;
+  gid("hm").classList.add("open");
+  renderHome();
+  try{ gid("hm").scrollTop = 0; }catch(e){}
+}
+function closeHome(){ hm.open = false; gid("hm").classList.remove("open"); }
+function hmPick(m){ hm.month = m; renderHome(); }
+function hmRoom(r){ hm.room = r; renderHome(); }
+function hmShow(id, on){ var e = gid(id); if(e) e.style.display = on ? "" : "none"; }
+
+function renderHome(){
+  if(!gid("hm")) return;
+  var items = hmItems(), t = hmTotals(), months = hmMonths();
+  if(!items.length){
+    gid("hmTotal").innerHTML = '<div class="card hmempty"><div class="e">🏠</div><b>İlk ürününüzü ekleyin</b>' +
+      '<p>Aldıklarınızı ve alacaklarınızı oda oda yazın; taksitler aylara kendiliğinden bölünür.</p>' +
+      '<button onclick="openItem()">＋ Ürün ekle</button></div>';
+    ["hmPayCard","hmFinish","hmRoomsRow"].forEach(function(id){ hmShow(id, false); });
+    gid("hmStrip").innerHTML = gid("hmPeople").innerHTML = gid("hmFinish").innerHTML = "";
+    gid("hmRoomsRow").innerHTML = gid("hmList").innerHTML = "";
+    return;
+  }
+  hmTotalCard(t, months);
+  hmShow("hmPayCard", months.length > 0);
+  if(months.length) hmPayCard(months);
+  hmFinishCard(t);
+  hmRoomsList(items);
+}
+
+function hmTotalCard(t, months){
+  var pct = Math.round(t.paidPct * 100);
+  gid("hmTotal").innerHTML = '<div class="hmtop"><div class="k">Eve toplam harcama</div>' +
+    '<div class="v">' + fmt(t.spent) + '</div><div class="hmtg">' +
+    '<div><small>Kalan taksit</small><b>' + hmN(t.remaining) + '</b></div>' +
+    (typeof hmJarTotalBox === "function" ? hmJarTotalBox() : '') +
+    '<div><small>Alınacaklar</small><b>~' + hmN(t.todo) + '</b></div></div>' +
+    (months.length ? '<div class="hmpbar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="foot">Ödenen taksit: %' + pct + ' · son taksit ' + hmMonthName(t.lastMonth) + '</div>'
+      : '<div class="foot">Taksit yok 🎈</div>') + '</div>';
+}
+
+function hmPayCard(months){
+  if(!hm.month || months.indexOf(hm.month) < 0) hm.month = hmDefMonth();
+  var sel = hm.month, max = 0;
+  months.forEach(function(m){ max = Math.max(max, hmShare(m)); });
+  var shortM = new Intl.DateTimeFormat("tr-TR", {month:"short"});
+  gid("hmStrip").innerHTML = months.map(function(m, i){
+    var sh = hmShare(m), st = hmMState(m);
+    var mn = shortM.format(new Date(+m.slice(0,4), +m.slice(5,7) - 1, 15));
+    var yr = (i === 0 || m.slice(5) === "01") ? '<small>' + m.slice(2,4) + '</small>' : '';
+    return '<button class="mo ' + st + (m === sel ? ' sel' : '') + '" data-m="' + m + '" onclick="hmPick(\'' + m + '\')">' +
+      '<span class="m">' + escapeHtml(mn) + yr + '</span><span class="b"><i style="height:' +
+      Math.max(4, Math.round(sh / (max || 1) * 46)) + 'px"></i></span><span class="v">' + fmtS(sh).replace(".", ",") + '</span></button>';
+  }).join("");
+  gid("hmSelName").textContent = hmMonthName(sel);
+  var share = hmShare(sel);
+  if(!(share > 0)){ gid("hmPeople").innerHTML = '<div class="none">Bu ay taksit yok 🎈</div>'; return; }
+  gid("hmPeople").innerHTML = HM_WHO.map(function(w){
+    var st = hmPState(sel, w.p), pd = hmPaid(sel, w.p), arg = "'" + sel + "','" + w.p + "'";
+    var btn, extra = "";
+    if(st === "paid"){
+      var r = ((hmData().pays || {})[sel] || {})[w.p] || {};
+      btn = '<button onclick="hmUnpay(' + arg + ')">✓ Ödendi' + (r.ts ? ' · ' + dayLabel(dayKey(r.ts)) : '') + '</button>';
+    } else {
+      if(st === "half") extra = '<div class="h">✓ ' + hmN(pd) + ' ödendi · ' + hmN(share - pd) + ' TL daha var</div>';
+      btn = '<button onclick="hmPay(' + arg + ')">Ödedim 🎉</button>';
+    }
+    return '<div class="hmbp ' + st + '"><div class="n">' + w.emoji + ' ' + escapeHtml(w.name) + '</div>' +
+      '<div class="a">' + fmt(share) + '</div>' + extra + btn + '</div>';
+  }).join("");
+}
+
+function hmFinishCard(t){
+  var f = hmFinish();
+  hmShow("hmFinish", f.length > 0);
+  if(!f.length){ gid("hmFinish").innerHTML = ""; return; }
+  var as = hmAfterShare(), cur = hmMonth(Date.now());
+  var rows = f.map(function(x, i){
+    var it = x.item;
+    return '<div class="x' + (i === 0 ? ' first' : '') + '"><div class="dot">' + (i + 1) + '</div>' +
+      '<div class="hh"><b>' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + '</b><span>' + hmMonthName(x.end) + '</span></div>' +
+      '<div class="mut">' + x.left + ' taksit kaldı · ' + fmt(x.leftAmt) + '</div>' +
+      '<div class="hmmini"><i style="width:' + Math.round(x.pct * 100) + '%"></i></div>' +
+      (i === 0 && as ? '<div class="after">↓ sonrası aylık pay ' + hmN(as.from) + ' → ' + hmN(as.to) + ' TL</div>' : '') + '</div>';
+  }).join("");
+  var n = Math.max(1, hmMonthsBetween(cur, t.lastMonth) + 1);
+  gid("hmFinish").innerHTML = '<h2>⏳ Bitiş sırası</h2><div class="hmtl">' + rows +
+    '<div class="x end"><div class="dot">✓</div><div class="hh"><b>🎉 Hepsi bitiyor</b><span>' + hmMonthName(t.lastMonth) +
+    '</span></div><div class="mut">' + n + ' ay sonra borçsuzsunuz 💕</div></div></div>';
+}
+
+function hmItemSub(it){
+  var p = [];
+  if(it.status === "bought"){
+    if(it.jarId) p.push("🫙 kumbaradan");
+    if(hmMonthly(it) > 0) p.push(it.inst > 1 ? hmItemPaidCount(it) + "/" + it.inst + " taksit" : "peşin");
+  } else p.push("alınacak");
+  if(it.files.length) p.push("🧾 " + it.files.length);
+  if(it.note) p.push("📝 " + it.note);
+  return escapeHtml(p.join(" · "));
+}
+function hmItemRow(it){
+  var amt, mini = "";
+  if(it.status === "bought"){
+    var mo = hmMonthly(it), pc = hmItemPaidCount(it), done = !(mo > 0) || pc >= it.inst;
+    amt = '<div class="am">' + hmN(it.price) + '<small>' + (done ? '<span class="hmtag">kapandı</span>' : hmN(mo) + '/ay') + '</small></div>';
+    if(!done && it.inst > 1) mini = '<div class="hmmini"><i style="width:' + Math.round(pc / it.inst * 100) + '%"></i></div>';
+  } else amt = '<div class="am todo">~' + hmN(it.price) + '</div>';
+  return '<div class="hmit" onclick="openItem(\'' + it.id + '\')">' +
+    '<button class="hmck' + (it.status === "bought" ? ' on' : '') + '" aria-label="Alındı" onclick="event.stopPropagation();toggleItem(\'' + it.id + '\')">' +
+    (it.status === "bought" ? '✓' : '') + '</button>' +
+    '<div class="tx">' + escapeHtml(it.name) + '<small>' + hmItemSub(it) + '</small>' + mini + '</div>' + amt + '</div>';
+}
+function hmRoomsList(items){
+  var rooms = hmRooms(), by = {};
+  items.forEach(function(it){ (by[it.room] = by[it.room] || []).push(it); });
+  if(hm.room !== "all" && !by[hm.room]) hm.room = "all";
+  var nb = items.filter(function(i){ return i.status === "bought"; }).length;
+  var row = '<button class="hmroom all' + (hm.room === "all" ? ' on' : '') + '" onclick="hmRoom(\'all\')">' +
+    '<span class="e">✨</span><span class="n">Tümü</span><span class="c">' + nb + '/' + items.length + ' alındı</span></button>';
+  var list = "";
+  rooms.forEach(function(r){
+    var its = by[r.id]; if(!its) return;
+    var b = its.filter(function(i){ return i.status === "bought"; }), sum = 0;
+    b.forEach(function(i){ sum += i.price; });
+    row += '<button class="hmroom' + (hm.room === r.id ? ' on' : '') + '" style="background:' + r.grad + '" onclick="hmRoom(\'' + r.id + '\')">' +
+      '<span class="e">' + r.emoji + '</span><span class="n">' + escapeHtml(r.name) + '</span><span class="c">' +
+      b.length + '/' + its.length + (sum ? ' · ' + fmtS(sum).replace(".", ",") : '') + '</span></button>';
+    if(hm.room !== "all" && hm.room !== r.id) return;
+    var sorted = b.concat(its.filter(function(i){ return i.status !== "bought"; }));
+    list += '<div class="card"><div class="hmrhead"><b>' + r.emoji + ' ' + escapeHtml(r.name) + '</b><span class="hmmut">' +
+      fmt(sum) + ' · ' + b.length + '/' + its.length + '</span></div>' + sorted.map(hmItemRow).join("") + '</div>';
+  });
+  hmShow("hmRoomsRow", true);
+  gid("hmRoomsRow").innerHTML = row;
+  gid("hmList").innerHTML = list;
+}
 function openSh(id){ gid("sheetBg").classList.add("open"); gid(id).classList.add("open"); }
 function showToast(msg){
   var t = gid("toast"); if(!t) return;
@@ -2987,6 +3272,7 @@ function renderCalendar(items){
 }
 
 function render(){
+  if(hm.open) renderHome();
   var trip = currentTrip();
   document.getElementById("tripName").textContent = typeInfo(tripType(trip)).emoji + " " + (trip.meta.name || "Defter");
 
