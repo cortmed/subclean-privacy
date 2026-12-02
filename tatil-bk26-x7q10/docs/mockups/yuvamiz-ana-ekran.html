@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ev bölümü · v3 · kumbara</title>
+<style>
+  :root{ --rose:#b4547a; --rose2:#d98aa5; --roseL:#fbe4ec; --gold:#f2cf7e; --goldD:#c99a2e; --bg:#fbf5f3; --ink:#2a1f24; --mut:#8a7a80;
+    --ok:#16a34a; --okL:#dcfce7; --due:#d97706; --dueL:#fef3c7; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#efe7ea;color:var(--ink);padding:28px 20px 60px}
+  .intro{max-width:1180px;margin:0 auto 22px}
+  .intro h1{font-size:22px;margin-bottom:6px}
+  .intro p{color:#6b5a61;font-size:14px;line-height:1.55}
+  .row{display:flex;gap:30px;justify-content:center;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+  .col{width:360px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cap{font-size:13px;color:#5b4a51;text-align:center;line-height:1.5;max-width:340px}
+  .cap b{color:var(--ink)}
+  .phone{width:360px;height:760px;background:var(--bg);border-radius:38px;border:10px solid #1f1a1c;overflow:hidden;position:relative;box-shadow:0 20px 50px rgba(60,20,40,.25)}
+  .scr{height:100%;overflow-y:auto;padding-bottom:80px}
+  .scr::-webkit-scrollbar{width:0}
+  .hdr{background:linear-gradient(135deg,var(--rose),var(--rose2));color:#fff;padding:16px 18px 14px;border-bottom:3px solid var(--gold)}
+  .hdr .t{font-weight:700;font-size:17px}
+  .hdr .s{font-size:12px;opacity:.85;margin-top:2px}
+  .pad{padding:14px}
+  .card{background:#fff;border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(120,60,80,.07);margin-bottom:12px}
+  .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:8px;display:flex;justify-content:space-between}
+  .lbl a{color:var(--rose);text-transform:none;letter-spacing:0}
+  .mut{color:var(--mut);font-size:12px}
+  .new{background:var(--gold);color:#5a3d00;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:6px;letter-spacing:.04em;vertical-align:2px}
+  .hl{outline:2.5px dashed var(--gold);outline-offset:3px}
+
+  .top{background:linear-gradient(150deg,#8f3b5e 0%,#b4547a 55%,#d98aa5 100%);color:#fff;border-radius:22px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+  .top:after{content:"";position:absolute;right:-50px;top:-50px;width:150px;height:150px;border-radius:50%;background:rgba(242,207,126,.22)}
+  .top .k{font-size:12px;opacity:.85}
+  .top .v{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:2px 0 12px}
+  .tg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .tg div{background:rgba(255,255,255,.15);border-radius:12px;padding:8px}
+  .tg small{display:block;font-size:10.5px;opacity:.85}
+  .tg b{font-size:14px}
+
+  .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}
+  .strip::-webkit-scrollbar{height:0}
+  .mo{flex:none;width:54px;border-radius:14px;padding:8px 4px;text-align:center;background:#fff;border:1.5px solid #f0e3e8}
+  .mo .m{font-size:11px;color:var(--mut);font-weight:600}
+  .mo .b{height:46px;display:flex;align-items:flex-end;justify-content:center;margin:6px 0 4px}
+  .mo .b i{width:18px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--rose2),var(--rose))}
+  .mo .v{font-size:10.5px;font-weight:700}
+  .mo.now{border-color:var(--rose);box-shadow:0 0 0 3px var(--roseL)}
+  .mo.paid .b i{background:linear-gradient(180deg,#86efac,var(--ok))}
+  .bigpay{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .bp{border-radius:16px;padding:12px;text-align:center}
+  .bp .n{font-size:12px;font-weight:600}
+  .bp .a{font-size:19px;font-weight:800;margin:3px 0 8px}
+  .bp button{border:0;border-radius:12px;padding:9px 0;width:100%;font-weight:700;font-size:13px;color:#fff}
+
+  /* bitiş sırası */
+  .tl{position:relative;padding-left:22px}
+  .tl:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(#f1e6ea,#f1e6ea)}
+  .tl .x{position:relative;padding:4px 0 12px}
+  .tl .x .dot{position:absolute;left:-22px;top:4px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--rose);display:grid;place-items:center;font-size:9px}
+  .tl .x.first .dot{background:var(--rose);color:#fff;box-shadow:0 0 0 4px var(--roseL)}
+  .tl .x.end .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+  .tl .h{display:flex;justify-content:space-between;align-items:baseline}
+  .tl .h b{font-size:13.5px}
+  .tl .h span{font-size:11.5px;font-weight:700;color:var(--rose)}
+  .tl .pb{height:5px;background:#f1e6ea;border-radius:9px;margin-top:5px;overflow:hidden}
+  .tl .pb i{display:block;height:100%;background:linear-gradient(90deg,var(--rose),var(--gold))}
+  .tl .after{font-size:11px;color:var(--ok);font-weight:600;margin-top:3px}
+
+  /* mini kumbaralar */
+  .jars{display:flex;gap:10px;overflow-x:auto}
+  .jars::-webkit-scrollbar{height:0}
+  .mj{flex:none;width:96px;text-align:center}
+  .mj svg{width:64px;height:78px}
+  .mj b{display:block;font-size:12px;margin-top:2px}
+  .mj small{font-size:11px;color:var(--mut)}
+  .mj.add{display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px dashed #e3cfd7;border-radius:16px;color:var(--rose);font-weight:700;font-size:12px;height:118px}
+
+  .rooms{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+  .rooms::-webkit-scrollbar{height:0}
+  .room{flex:none;width:96px;border-radius:16px;padding:10px;color:#fff}
+  .room .e{font-size:22px} .room .n{font-weight:700;font-size:13px;margin-top:3px} .room .c{font-size:11px;opacity:.9}
+  .fab{position:absolute;right:16px;bottom:18px;width:56px;height:56px;border-radius:50%;background:var(--rose);color:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 8px 20px rgba(180,84,122,.45)}
+
+  /* KUMBARA DETAY */
+  .kb{height:100%;overflow-y:auto;background:linear-gradient(180deg,#fdf2f6 0%,#fbf5f3 40%);padding-bottom:30px}
+  .kb::-webkit-scrollbar{width:0}
+  .kbh{display:flex;align-items:center;gap:10px;padding:16px 16px 4px}
+  .kbh .bk{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .kbh b{font-size:17px}
+  .goal{text-align:center;padding:4px 16px 0}
+  .goal .gt{font-size:13px;color:var(--mut)}
+  .goal .gv{font-size:34px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+  .goal .gv small{font-size:15px;color:var(--mut);font-weight:600}
+  .stage{position:relative;height:330px;display:flex;justify-content:center}
+  #jar{width:240px;height:320px;overflow:visible}
+  .coin{position:absolute;left:50%;top:-10px;width:34px;height:34px;margin-left:-17px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff6d6 0%,#f2cf7e 35%,#c99a2e 100%);
+    box-shadow:inset 0 -3px 0 rgba(120,80,0,.25),0 3px 6px rgba(120,80,0,.25);display:grid;place-items:center;font-weight:900;color:#8a6410;font-size:15px;z-index:5;pointer-events:none}
+  .coin.heart{background:radial-gradient(circle at 35% 30%,#ffe3ee 0%,#f39bbb 40%,#b4547a 100%);color:#fff}
+  .pct{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(120,40,70,.35);z-index:3;pointer-events:none}
+  .amts{display:flex;gap:8px;justify-content:center;padding:0 16px;flex-wrap:wrap}
+  .amts button{border:0;border-radius:14px;padding:10px 14px;font-weight:800;font-size:14px;background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(120,60,80,.1);cursor:pointer;transition:transform .1s}
+  .amts button:active{transform:scale(.94)}
+  .who{display:flex;gap:8px;justify-content:center;margin:12px 16px 0}
+  .who span{flex:1;text-align:center;padding:9px;border-radius:12px;font-size:13px;font-weight:700;background:#fff;color:var(--mut);cursor:pointer;border:2px solid transparent}
+  .who span.on{border-color:var(--rose);color:var(--rose)}
+  .put{display:block;margin:12px 16px 0;width:calc(100% - 32px);border:0;border-radius:16px;padding:14px;font-size:16px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#c99a2e,#f2cf7e);box-shadow:0 8px 20px rgba(201,154,46,.4);cursor:pointer}
+  .hist{margin:14px 16px 0;background:#fff;border-radius:16px;padding:12px 14px}
+  .hist .r{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid #f5ecef}
+  .hist .r:first-of-type{border:0}
+  .link{margin:12px 16px 0;font-size:12px;color:#6b5a61;background:#fff7e6;border-radius:12px;padding:10px 12px;line-height:1.5}
+  .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%) translateY(-20px);background:#2a1f24;color:#fff;padding:9px 14px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;transition:.3s;z-index:9;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .full{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#f6d98c 0%,#d98aa5 50%,#8f3b5e 100%);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:20}
+  .full.show{display:flex;animation:fin .4s ease}
+  @keyframes fin{from{opacity:0;transform:scale(.95)}}
+  .full .e{font-size:80px;animation:pop 1.3s ease-in-out infinite}
+  @keyframes pop{0%,100%{transform:scale(1) rotate(-5deg)}50%{transform:scale(1.15) rotate(5deg)}}
+  .full h2{font-size:26px;margin:10px 0 6px}
+  .full button{margin-top:18px;border:0;border-radius:14px;padding:12px 18px;font-weight:800;background:#fff;color:#8f3b5e;cursor:pointer}
+  .full .b2{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);margin-top:8px}
+  canvas.cf{position:absolute;inset:0;pointer-events:none;z-index:25}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>🏠 v3 — Bitiş sırası + 🫙 Kumbara</h1>
+  <p>Solda ana ekran; yeni eklenenler <span class="new">YENİ</span> etiketli ve sarı kesikli çerçeveli. <b>Sağdaki kumbara gerçekten çalışıyor:</b> tutar ve kişi seç, "Kumbaraya at"a bas, para kavanoza düşsün. Hedefe ulaşınca ne olduğunu görmek için birkaç kez bas 🙂</p>
+</div>
+<div class="row">
+
+<!-- ANA EKRAN -->
+<div class="col">
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="t">🏠 Yuvamız</div><div class="s">Buket ❤️ Ahmed</div></div>
+    <div class="pad">
+      <div class="top">
+        <div class="k">Eve toplam harcama</div>
+        <div class="v">147.200 TL</div>
+        <div class="tg">
+          <div><small>Kalan taksit</small><b>77.500</b></div>
+          <div><small>Kumbarada</small><b>14.500</b></div>
+          <div><small>Alınacaklar</small><b>~43.500</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Aylık taksit · kişi başı</div>
+        <div class="strip">
+          <div class="mo paid"><div class="m">Eki</div><div class="b"><i style="height:20px"></i></div><div class="v">3,3k</div></div>
+          <div class="mo paid"><div class="m">Kas</div><div class="b"><i style="height:44px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo now"><div class="m">Ara</div><div class="b"><i style="height:44px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">Oca</div><div class="b"><i style="height:44px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">Şub</div><div class="b"><i style="height:44px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">Mar</div><div class="b"><i style="height:44px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">Nis</div><div class="b"><i style="height:44px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">May</div><div class="b"><i style="height:20px"></i></div><div class="v">3,3k</div></div>
+        </div>
+        <div class="bigpay">
+          <div class="bp" style="background:var(--okL)"><div class="n">👰 Buket</div><div class="a">7.083,33</div><button style="background:var(--ok)">✓ Ödendi · 2 Ara</button></div>
+          <div class="bp" style="background:var(--roseL)"><div class="n">🤵 Ahmed</div><div class="a">7.083,33</div><button style="background:var(--rose)">Ödedim 🎉</button></div>
+        </div>
+      </div>
+
+      <div class="card hl">
+        <div class="lbl"><span>⏳ Bitiş sırası <span class="new">YENİ</span></span></div>
+        <div class="tl">
+          <div class="x first"><div class="dot">1</div>
+            <div class="h"><b>🛋️ Köşe koltuk</b><span>Mayıs 2027</span></div>
+            <div class="mut">4 taksit kaldı · 30.000 TL</div>
+            <div class="pb"><i style="width:33%"></i></div>
+            <div class="after">↓ sonrası aylık pay 7.083 → 3.333 TL</div></div>
+          <div class="x"><div class="dot">2</div>
+            <div class="h"><b>📺 Televizyon</b><span>Ağustos 2027</span></div>
+            <div class="mut">6 taksit kaldı · 40.000 TL</div>
+            <div class="pb"><i style="width:44%"></i></div></div>
+          <div class="x end"><div class="dot">✓</div>
+            <div class="h"><b>🎉 Hepsi bitiyor</b><span style="color:var(--ok)">Ağustos 2027</span></div>
+            <div class="mut">9 ay sonra borçsuzsunuz 💕</div></div>
+        </div>
+      </div>
+
+      <div class="card hl">
+        <div class="lbl"><span>🫙 Kumbaralar <span class="new">YENİ</span></span><a>tümü ›</a></div>
+        <div class="jars">
+          <div class="mj">
+            <svg viewBox="0 0 64 78"><defs><clipPath id="m1"><path d="M14 16h36v4c6 4 8 10 8 18v26c0 6-4 10-10 10H16c-6 0-10-4-10-10V38c0-8 2-14 8-18z"/></clipPath></defs>
+              <rect x="0" y="0" width="64" height="78" fill="#fbe4ec" clip-path="url(#m1)"/>
+              <rect x="0" y="40" width="64" height="40" fill="url(#gg)" clip-path="url(#m1)"/>
+              <defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d98c"/><stop offset="1" stop-color="#c99a2e"/></linearGradient></defs>
+              <path d="M14 16h36v4c6 4 8 10 8 18v26c0 6-4 10-10 10H16c-6 0-10-4-10-10V38c0-8 2-14 8-18z" fill="none" stroke="#b4547a" stroke-width="2"/>
+              <rect x="12" y="8" width="40" height="9" rx="3" fill="#b4547a"/></svg>
+            <b>Bulaşık mak.</b><small>%66 · 14.500</small></div>
+          <div class="mj">
+            <svg viewBox="0 0 64 78"><defs><clipPath id="m2"><path d="M14 16h36v4c6 4 8 10 8 18v26c0 6-4 10-10 10H16c-6 0-10-4-10-10V38c0-8 2-14 8-18z"/></clipPath></defs>
+              <rect x="0" y="0" width="64" height="78" fill="#e8f1fb" clip-path="url(#m2)"/>
+              <rect x="0" y="64" width="64" height="20" fill="url(#gg)" clip-path="url(#m2)"/>
+              <path d="M14 16h36v4c6 4 8 10 8 18v26c0 6-4 10-10 10H16c-6 0-10-4-10-10V38c0-8 2-14 8-18z" fill="none" stroke="#2f7f8c" stroke-width="2"/>
+              <rect x="12" y="8" width="40" height="9" rx="3" fill="#2f7f8c"/></svg>
+            <b>Balayı ✈️</b><small>%12 · 6.000</small></div>
+          <div class="mj add">＋<br>Yeni kumbara</div>
+        </div>
+      </div>
+
+      <div class="rooms">
+        <div class="room" style="background:#2a1f24"><div class="e">✨</div><div class="n">Tümü</div><div class="c">5/9</div></div>
+        <div class="room" style="background:linear-gradient(140deg,#b4547a,#d98aa5)"><div class="e">🛋️</div><div class="n">Salon</div><div class="c">3/5</div></div>
+        <div class="room" style="background:linear-gradient(140deg,#2f7f8c,#5fb3bf)"><div class="e">🍳</div><div class="n">Mutfak</div><div class="c">1/2</div></div>
+        <div class="room" style="background:linear-gradient(140deg,#b07d2a,#e0b45b)"><div class="e">🛏️</div><div class="n">Yatak</div><div class="c">0/1</div></div>
+      </div>
+      <div class="card"><div class="mut" style="text-align:center">… oda oda ürün listesi (v2'deki gibi) …</div></div>
+    </div>
+  </div><div class="fab">＋</div></div>
+  <div class="cap"><b>Ana ekran:</b> toplam → takvim + Ödedim → <b>bitiş sırası</b> → <b>kumbaralar</b> → odalar → liste. Kumbaraya dokununca sağdaki ekran açılır.</div>
+</div>
+
+<!-- KUMBARA -->
+<div class="col">
+  <div class="phone" id="ph">
+    <div class="kb">
+      <div class="kbh"><div class="bk">‹</div><b>🫙 Bulaşık makinesi</b></div>
+      <div class="goal">
+        <div class="gt">Hedef 22.000 TL · 🍳 Mutfak'taki "alınacak"a bağlı</div>
+        <div class="gv"><span id="cur">14.500</span> <small>TL</small></div>
+      </div>
+      <div class="stage" id="stage">
+        <svg id="jar" viewBox="0 0 240 320">
+          <defs>
+            <clipPath id="jc"><path d="M60 52h120v14c26 14 38 40 38 72v120c0 26-18 44-44 44H66c-26 0-44-18-44-44V138c0-32 12-58 38-72z"/></clipPath>
+            <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8e2a0"/><stop offset=".5" stop-color="#f2cf7e"/><stop offset="1" stop-color="#c99a2e"/></linearGradient>
+            <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".25" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
+            <pattern id="coins" width="26" height="18" patternUnits="userSpaceOnUse"><ellipse cx="13" cy="9" rx="10" ry="4" fill="#e7bb52" stroke="#b8861f" stroke-width="1"/></pattern>
+          </defs>
+          <path d="M60 52h120v14c26 14 38 40 38 72v120c0 26-18 44-44 44H66c-26 0-44-18-44-44V138c0-32 12-58 38-72z" fill="#fdf0f5"/>
+          <g clip-path="url(#jc)">
+            <g id="lvl" style="transition:transform 1s cubic-bezier(.2,.9,.3,1.2)">
+              <path id="wave" d="M0 0 Q 30 -8 60 0 T 120 0 T 180 0 T 240 0 T 300 0 T 360 0 V 400 H 0 Z" fill="url(#liq)"/>
+              <rect x="0" y="6" width="400" height="400" fill="url(#coins)" opacity=".55"/>
+            </g>
+          </g>
+          <path d="M60 52h120v14c26 14 38 40 38 72v120c0 26-18 44-44 44H66c-26 0-44-18-44-44V138c0-32 12-58 38-72z" fill="url(#glass)" stroke="#b4547a" stroke-width="3"/>
+          <rect x="52" y="30" width="136" height="26" rx="8" fill="#b4547a"/>
+          <rect x="98" y="38" width="44" height="7" rx="3.5" fill="#6e2a49"/>
+          <text x="120" y="210" text-anchor="middle" font-size="40" opacity=".18">🍽️</text>
+        </svg>
+        <div class="pct" id="pct">%66</div>
+      </div>
+      <div class="amts">
+        <button onclick="setAmt(500,this)">500</button>
+        <button onclick="setAmt(1000,this)" style="outline:2px solid var(--gold)">1.000</button>
+        <button onclick="setAmt(2500,this)">2.500</button>
+        <button onclick="setAmt(5000,this)">5.000</button>
+      </div>
+      <div class="who"><span class="on" onclick="setWho('Buket',this)">👰 Buket</span><span onclick="setWho('Ahmed',this)">🤵 Ahmed</span></div>
+      <button class="put" onclick="drop()">🪙 Kumbaraya at</button>
+      <div class="hist" id="hist">
+        <div class="lbl" style="margin-bottom:4px">Son eklenenler</div>
+        <div class="r"><span>👰 Buket · 28 Kas</span><b>+2.500</b></div>
+        <div class="r"><span>🤵 Ahmed · 25 Kas</span><b>+5.000</b></div>
+        <div class="r"><span>👰 Buket · 20 Kas</span><b>+3.000</b></div>
+      </div>
+      <div class="link">💡 Dolunca: "Aldık" deyince ürün Mutfak listesine <b>alındı</b> olarak geçer, kumbara 🎉 rozetiyle arşive kalkar. Kumbaradan para çekmek de mümkün (−).</div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="full" id="full">
+      <div class="e">🫙✨</div>
+      <h2>Kumbara doldu! 🎉</h2>
+      <p>Bulaşık makinesi için 22.000 TL biriktirdiniz.<br>Buket ❤️ Ahmed</p>
+      <button onclick="reset()">🛍️ Aldık! Listeye ekle</button>
+      <button class="b2" onclick="reset()">Sonra</button>
+    </div>
+  </div>
+  <div class="cap"><b>Kumbara (dene!):</b> para düşer, kavanoz dalgalanarak dolar, rakam sayarak artar. %100'de tam ekran kutlama çıkar.</div>
+</div>
+
+</div>
+<script>
+  var GOAL = 22000, cur = 14500, amt = 1000, who = "Buket";
+  var lvl = document.getElementById("lvl"), wave = document.getElementById("wave");
+  // kavanoz iç alanı y: 66 (üst) → 302 (alt)
+  function yFor(v){ var p = Math.min(1, v / GOAL); return 302 - p * 236; }
+  function place(){ lvl.style.transform = "translateY(" + yFor(cur) + "px)"; }
+  lvl.style.transition = "none"; place(); setTimeout(function(){ lvl.style.transition = ""; }, 50);
+  var wx = 0; (function anim(){ wx = (wx + 0.6) % 120; wave.setAttribute("transform", "translate(" + (-wx) + ",0)"); requestAnimationFrame(anim); })();
+  function fmt(n){ return new Intl.NumberFormat("tr-TR").format(Math.round(n)); }
+  function setAmt(v, b){ amt = v; document.querySelectorAll(".amts button").forEach(function(x){ x.style.outline = ""; }); b.style.outline = "2px solid var(--gold)"; }
+  function setWho(w, el){ who = w; document.querySelectorAll(".who span").forEach(function(x){ x.classList.remove("on"); }); el.classList.add("on"); }
+  function toast(m){ var t = document.getElementById("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove("show"); }, 1800); }
+  function countTo(from, to){
+    var el = document.getElementById("cur"), pc = document.getElementById("pct"), t0 = performance.now();
+    (function st(t){ var p = Math.min(1, (t - t0) / 900); p = 1 - Math.pow(1 - p, 3);
+      var v = from + (to - from) * p; el.textContent = fmt(v); pc.textContent = "%" + Math.min(100, Math.round(v / GOAL * 100));
+      if(p < 1) requestAnimationFrame(st); })(t0);
+  }
+  function drop(){
+    var stage = document.getElementById("stage");
+    var n = Math.min(6, Math.max(1, Math.round(amt / 800)));
+    var target = yFor(cur + amt) + 10;
+    for(var i = 0; i < n; i++){
+      (function(i){
+        var c = document.createElement("div");
+        c.className = "coin" + (i % 3 === 1 ? " heart" : "");
+        c.textContent = i % 3 === 1 ? "♥" : "₺";
+        var dx = (Math.random() - .5) * 60;
+        c.style.left = "calc(50% + " + dx + "px)";
+        stage.appendChild(c);
+        c.animate([
+          { transform: "translateY(-40px) rotate(0deg) scale(.6)", opacity: 0 },
+          { transform: "translateY(20px) rotate(90deg) scale(1)", opacity: 1, offset: .2 },
+          { transform: "translateY(" + target + "px) rotate(" + (360 + Math.random() * 360) + "deg) scale(.7)", opacity: 1, offset: .92 },
+          { transform: "translateY(" + (target + 6) + "px) rotate(720deg) scale(.4)", opacity: 0 }
+        ], { duration: 900 + i * 60, delay: i * 110, easing: "cubic-bezier(.5,0,.9,.6)", fill: "forwards" }).onfinish = function(){ c.remove(); };
+      })(i);
+    }
+    var before = cur; cur += amt;
+    setTimeout(function(){
+      place(); countTo(before, cur);
+      var h = document.getElementById("hist"), r = document.createElement("div");
+      r.className = "r"; r.innerHTML = "<span>" + (who === "Buket" ? "👰" : "🤵") + " " + who + " · şimdi</span><b style='color:#16a34a'>+" + fmt(amt) + "</b>";
+      h.insertBefore(r, h.children[1]);
+      toast((who === "Buket" ? "👰 " : "🤵 ") + who + " " + fmt(amt) + " TL attı 💕");
+      if(cur >= GOAL) setTimeout(full, 1100);
+    }, 700);
+  }
+  function full(){ document.getElementById("full").classList.add("show"); confetti(); }
+  function reset(){ document.getElementById("full").classList.remove("show"); cur = 14500; place(); document.getElementById("cur").textContent = fmt(cur); document.getElementById("pct").textContent = "%66"; }
+  function confetti(){
+    var ph = document.getElementById("ph"), cv = document.createElement("canvas"); cv.className = "cf"; ph.appendChild(cv);
+    cv.width = ph.clientWidth; cv.height = ph.clientHeight; var ctx = cv.getContext("2d"), ps = [];
+    var cols = ["#e11d48","#f472b6","#f2cf7e","#be185d","#fda4af","#c99a2e"];
+    for(var i = 0; i < 110; i++) ps.push({ x: Math.random()*cv.width, y: -20 - Math.random()*cv.height*.4, vx:(Math.random()-.5)*2.5, vy:2+Math.random()*3, s:5+Math.random()*6, r:Math.random()*6, vr:(Math.random()-.5)*.2, c:cols[i%cols.length] });
+    var t0 = Date.now();
+    (function f(){ ctx.clearRect(0,0,cv.width,cv.height);
+      ps.forEach(function(p){ p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c;
+        if(p.s>8){ ctx.font=Math.round(p.s*2.2)+"px sans-serif"; ctx.fillText("♥",-p.s,p.s); } else ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); ctx.restore(); });
+      if(Date.now()-t0 < 2600) requestAnimationFrame(f); else cv.remove(); })();
+  }
+</script>
+</body>
+</html>

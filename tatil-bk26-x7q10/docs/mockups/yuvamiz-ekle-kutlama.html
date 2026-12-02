@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ev bölümü · v2</title>
+<style>
+  :root{ --rose:#b4547a; --rose2:#d98aa5; --roseL:#fbe4ec; --gold:#f2cf7e; --bg:#fbf5f3; --ink:#2a1f24; --mut:#8a7a80;
+    --ok:#16a34a; --okL:#dcfce7; --due:#d97706; --dueL:#fef3c7; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#efe7ea;color:var(--ink);padding:28px 20px 60px}
+  .intro{max-width:1180px;margin:0 auto 22px}
+  .intro h1{font-size:22px;margin-bottom:6px}
+  .intro p{color:#6b5a61;font-size:14px;line-height:1.55}
+  .row{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+  .col{width:360px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cap{font-size:13px;color:#5b4a51;text-align:center;line-height:1.5;max-width:340px}
+  .cap b{color:var(--ink)}
+  .phone{width:360px;height:760px;background:var(--bg);border-radius:38px;border:10px solid #1f1a1c;overflow:hidden;position:relative;box-shadow:0 20px 50px rgba(60,20,40,.25)}
+  .scr{height:100%;overflow-y:auto;padding-bottom:80px}
+  .scr::-webkit-scrollbar{width:0}
+  .hdr{background:linear-gradient(135deg,var(--rose),var(--rose2));color:#fff;padding:16px 18px 14px;border-bottom:3px solid var(--gold)}
+  .hdr .t{font-weight:700;font-size:17px}
+  .hdr .s{font-size:12px;opacity:.85;margin-top:2px}
+  .pad{padding:14px}
+  .card{background:#fff;border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(120,60,80,.07);margin-bottom:12px}
+  .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+  .mut{color:var(--mut);font-size:12px}
+  .pbar{height:8px;background:#f1e6ea;border-radius:99px;overflow:hidden;margin-top:8px}
+  .pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--rose),var(--gold));border-radius:99px}
+
+  .top{background:linear-gradient(150deg,#8f3b5e 0%,#b4547a 55%,#d98aa5 100%);color:#fff;border-radius:22px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+  .top:after{content:"";position:absolute;right:-50px;top:-50px;width:150px;height:150px;border-radius:50%;background:rgba(242,207,126,.22)}
+  .top .k{font-size:12px;opacity:.85}
+  .top .v{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:2px 0 12px}
+  .tg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .tg div{background:rgba(255,255,255,.15);border-radius:12px;padding:8px}
+  .tg small{display:block;font-size:10.5px;opacity:.85}
+  .tg b{font-size:14px}
+
+  .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}
+  .strip::-webkit-scrollbar{height:0}
+  .mo{flex:none;width:54px;border-radius:14px;padding:8px 4px;text-align:center;background:#fff;border:1.5px solid #f0e3e8}
+  .mo .m{font-size:11px;color:var(--mut);font-weight:600}
+  .mo .b{height:50px;display:flex;align-items:flex-end;justify-content:center;margin:6px 0 4px}
+  .mo .b i{width:18px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--rose2),var(--rose))}
+  .mo .v{font-size:10.5px;font-weight:700}
+  .mo.now{border-color:var(--rose);box-shadow:0 0 0 3px var(--roseL)}
+  .mo.paid .b i{background:linear-gradient(180deg,#86efac,var(--ok))}
+  .bigpay{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .bp{border-radius:16px;padding:12px;text-align:center}
+  .bp .n{font-size:12px;font-weight:600}
+  .bp .a{font-size:19px;font-weight:800;margin:3px 0 8px}
+  .bp button{border:0;border-radius:12px;padding:9px 0;width:100%;font-weight:700;font-size:13px;color:#fff}
+
+  .rooms{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+  .rooms::-webkit-scrollbar{height:0}
+  .room{flex:none;width:100px;border-radius:16px;padding:10px;color:#fff}
+  .room.all{background:#2a1f24}
+  .room .e{font-size:22px}
+  .room .n{font-weight:700;font-size:13px;margin-top:3px}
+  .room .c{font-size:11px;opacity:.9}
+  .room.on{outline:3px solid var(--gold);outline-offset:-3px}
+  .rhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .rhead b{font-size:15px}
+  .it{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f3eaee}
+  .ck{width:22px;height:22px;border-radius:7px;border:2px solid #e3cfd7;flex:none;display:grid;place-items:center;font-size:12px;color:#fff}
+  .ck.on{background:var(--ok);border-color:var(--ok)}
+  .it .tx{flex:1;font-size:13.5px;min-width:0}
+  .it .tx small{display:block;color:var(--mut);font-size:11.5px;margin-top:1px}
+  .it .am{font-weight:700;font-size:13px;white-space:nowrap;text-align:right}
+  .it .am small{display:block;font-weight:500;color:var(--mut);font-size:10.5px}
+  .mini{height:4px;background:#f1e6ea;border-radius:9px;margin-top:5px;overflow:hidden}
+  .mini i{display:block;height:100%;background:var(--due)}
+  .tag{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px}
+  .tag.due{background:var(--dueL);color:#92400e}
+  .tag.ok{background:var(--okL);color:#166534}
+  .fab{position:absolute;right:16px;bottom:18px;width:56px;height:56px;border-radius:50%;background:var(--rose);color:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 8px 20px rgba(180,84,122,.45)}
+
+  /* sheet */
+  .dim{position:absolute;inset:0;background:rgba(40,15,28,.45)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:16px 16px 22px;max-height:92%;overflow:auto}
+  .sheet::-webkit-scrollbar{width:0}
+  .grab{width:40px;height:5px;border-radius:9px;background:#e6d8de;margin:0 auto 12px}
+  .sheet h3{font-size:17px;margin-bottom:12px}
+  .f{margin-bottom:11px}
+  .f label{display:block;font-size:11.5px;font-weight:700;color:var(--mut);margin-bottom:5px}
+  .in{border:1.5px solid #eadde2;border-radius:12px;padding:10px 12px;font-size:14px;background:#fffbfc}
+  .seg{display:flex;background:#f1e6ea;border-radius:12px;padding:3px}
+  .seg span{flex:1;text-align:center;font-size:12.5px;font-weight:600;padding:7px 0;border-radius:9px;color:#6b5a61}
+  .seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips span{font-size:12px;padding:6px 10px;border-radius:99px;background:#f7eff2;color:#5b4a51}
+  .chips span.on{background:var(--rose);color:#fff}
+  .calc{background:linear-gradient(135deg,#fff7e6,#fdeef4);border-radius:14px;padding:12px;font-size:13px;line-height:1.7}
+  .calc b{font-size:15px}
+  .up{display:flex;gap:8px}
+  .up div{flex:1;border:1.5px dashed #e3cfd7;border-radius:12px;padding:12px 6px;text-align:center;font-size:12px;color:#6b5a61}
+  .save{width:100%;border:0;border-radius:14px;padding:13px;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,var(--rose),var(--rose2));margin-top:6px}
+
+  /* celebration */
+  .cel{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#d98aa5 0%,#b4547a 45%,#6e2a49 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+  .cel .e{font-size:76px;animation:pop 1.4s ease-in-out infinite}
+  @keyframes pop{0%,100%{transform:scale(1) rotate(-4deg)}50%{transform:scale(1.15) rotate(4deg)}}
+  .cel h2{font-size:26px;margin:10px 0 6px}
+  .cel p{opacity:.9;font-size:14px;line-height:1.6}
+  .cel .pill{margin-top:18px;background:rgba(255,255,255,.18);border-radius:16px;padding:12px 16px;font-size:13px;width:100%}
+  .cel .pill b{display:block;font-size:20px;margin-top:2px}
+  .fall{position:absolute;top:-20px;font-size:18px;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(820px) rotate(360deg)}}
+  .both{margin-top:14px;display:flex;gap:8px;width:100%}
+  .both span{flex:1;background:rgba(255,255,255,.95);color:#166534;border-radius:12px;padding:8px;font-size:12.5px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>🏠 Ev bölümü — v2: Takvim + oda oda</h1>
+  <p>Soldaki ana ekran. Sırasıyla: <b>genel toplam</b> → <b>taksit takvimi ve Ödedim butonları</b> → <b>odalar</b> → oda oda ürün listesi. Ortada ＋ ile ürün ekleme ekranı, sağda biri "Ödedim"e bastığında çıkan kutlama var.</p>
+</div>
+<div class="row">
+
+<!-- ANA EKRAN -->
+<div class="col">
+  <div class="phone"><div class="scr">
+    <div class="hdr"><div class="t">🏠 Yuvamız</div><div class="s">Buket ❤️ Ahmed</div></div>
+    <div class="pad">
+      <div class="top">
+        <div class="k">Eve toplam harcama</div>
+        <div class="v">147.200 TL</div>
+        <div class="tg">
+          <div><small>Kalan taksit</small><b>77.500</b></div>
+          <div><small>Alınacaklar</small><b>~43.500</b></div>
+          <div><small>Ürün</small><b>5 / 9</b></div>
+        </div>
+        <div class="pbar" style="background:rgba(255,255,255,.25)"><i style="width:46%;background:#fff"></i></div>
+        <div style="font-size:11.5px;opacity:.85;margin-top:5px">Taksitlerin %46'sı ödendi · son taksit Ağustos 2027</div>
+      </div>
+
+      <div class="card">
+        <div class="lbl">Aylık taksit · kişi başı</div>
+        <div class="strip">
+          <div class="mo paid"><div class="m">Eki</div><div class="b"><i style="height:22px"></i></div><div class="v">3,3k</div></div>
+          <div class="mo paid"><div class="m">Kas</div><div class="b"><i style="height:48px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo now"><div class="m">Ara</div><div class="b"><i style="height:48px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">Oca</div><div class="b"><i style="height:48px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">Şub</div><div class="b"><i style="height:48px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">Mar</div><div class="b"><i style="height:48px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">Nis</div><div class="b"><i style="height:48px"></i></div><div class="v">7,1k</div></div>
+          <div class="mo"><div class="m">May</div><div class="b"><i style="height:22px"></i></div><div class="v">3,3k</div></div>
+        </div>
+        <div class="bigpay">
+          <div class="bp" style="background:var(--okL)"><div class="n">👰 Buket</div><div class="a">7.083,33</div><button style="background:var(--ok)">✓ Ödendi · 2 Ara</button></div>
+          <div class="bp" style="background:var(--roseL)"><div class="n">🤵 Ahmed</div><div class="a">7.083,33</div><button style="background:var(--rose)">Ödedim 🎉</button></div>
+        </div>
+      </div>
+
+      <div class="rooms">
+        <div class="room all on"><div class="e">✨</div><div class="n">Tümü</div><div class="c">5/9 alındı</div></div>
+        <div class="room" style="background:linear-gradient(140deg,#b4547a,#d98aa5)"><div class="e">🛋️</div><div class="n">Salon</div><div class="c">3/5 · 109k</div></div>
+        <div class="room" style="background:linear-gradient(140deg,#2f7f8c,#5fb3bf)"><div class="e">🍳</div><div class="n">Mutfak</div><div class="c">1/2 · 38k</div></div>
+        <div class="room" style="background:linear-gradient(140deg,#b07d2a,#e0b45b)"><div class="e">🛏️</div><div class="n">Yatak</div><div class="c">0/1</div></div>
+        <div class="room" style="background:linear-gradient(140deg,#6d4b8f,#a17cc4)"><div class="e">🛁</div><div class="n">Banyo</div><div class="c">1/1</div></div>
+      </div>
+
+      <div class="card">
+        <div class="rhead"><b>🛋️ Salon</b><span class="mut">109.200 TL · 3/5</span></div>
+        <div class="it"><div class="ck on">✓</div><div class="tx">Televizyon 65"<small>4/9 taksit · 🧾 2 dosya · 📝 garanti 2 yıl</small><div class="mini"><i style="width:44%"></i></div></div><div class="am">60.000<small>6.666/ay</small></div></div>
+        <div class="it"><div class="ck on">✓</div><div class="tx">Köşe koltuk<small>2/6 taksit</small><div class="mini"><i style="width:33%"></i></div></div><div class="am">45.000<small>7.500/ay</small></div></div>
+        <div class="it"><div class="ck on">✓</div><div class="tx">Perde<small>peşin · 🧾 fiş</small></div><div class="am">4.200<small><span class="tag ok">kapandı</span></small></div></div>
+        <div class="it"><div class="ck"></div><div class="tx">Halı<small>alınacak · 📝 açık renk olsun</small></div><div class="am mut">~12.000</div></div>
+        <div class="it"><div class="ck"></div><div class="tx">TV ünitesi<small>alınacak</small></div><div class="am mut">~9.500</div></div>
+      </div>
+      <div class="card">
+        <div class="rhead"><b>🍳 Mutfak</b><span class="mut">38.000 TL · 1/2</span></div>
+        <div class="it"><div class="ck on">✓</div><div class="tx">Buzdolabı<small>peşin · 🧾 fatura</small></div><div class="am">38.000<small><span class="tag ok">kapandı</span></small></div></div>
+        <div class="it"><div class="ck"></div><div class="tx">Bulaşık makinesi<small>alınacak</small></div><div class="am mut">~22.000</div></div>
+      </div>
+    </div>
+  </div><div class="fab">＋</div></div>
+  <div class="cap"><b>Ana ekran.</b> En üstte genel toplam. Odaya dokununca liste o odaya göre süzülüyor. Tik = alındı.</div>
+</div>
+
+<!-- EKLEME -->
+<div class="col">
+  <div class="phone">
+    <div class="scr" style="filter:blur(1.5px)">
+      <div class="hdr"><div class="t">🏠 Yuvamız</div><div class="s">Buket ❤️ Ahmed</div></div>
+      <div class="pad"><div class="top" style="height:180px"></div><div class="card" style="height:200px"></div></div>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <h3>Ürün ekle 🏠</h3>
+      <div class="f"><div class="seg"><span class="on">✓ Aldık</span><span>Alacağız</span></div></div>
+      <div class="f"><label>ÜRÜN</label><div class="in">Televizyon 65"</div></div>
+      <div class="f"><label>ODA</label><div class="chips"><span class="on">🛋️ Salon</span><span>🍳 Mutfak</span><span>🛏️ Yatak</span><span>🛁 Banyo</span><span>🚪 Antre</span><span>＋</span></div></div>
+      <div class="f" style="display:flex;gap:8px">
+        <div style="flex:1.3"><label>FİYAT</label><div class="in">60.000</div></div>
+        <div style="flex:1"><label>TAKSİT</label><div class="in">9 ay ▾</div></div>
+      </div>
+      <div class="f"><label>İLK TAKSİT AYI</label><div class="in">Eylül 2026 ▾</div></div>
+      <div class="f calc">💳 Aylık <b>6.666,67 TL</b><br>👰 Buket + 🤵 Ahmed: ayda <b>3.333,33</b>'er TL<br><span class="mut">Son taksit: Mayıs 2027</span></div>
+      <div class="f"><label>FİŞ / FATURA</label><div class="up"><div>📷<br>Fotoğraf çek</div><div>🖼️<br>Galeriden</div></div></div>
+      <div class="f"><label>NOT</label><div class="in" style="color:var(--mut)">Garanti 2 yıl, kurulum ücretsiz...</div></div>
+      <button class="save">Kaydet</button>
+    </div>
+  </div>
+  <div class="cap"><b>＋ Ürün ekle.</b> "Alacağız" seçilirse fiyat tahmini olur, taksit alanı gizlenir. Sonradan tik atınca bu ekran açılır, taksit girilir.</div>
+</div>
+
+<!-- KUTLAMA -->
+<div class="col">
+  <div class="phone">
+    <div class="cel">
+      <span class="fall" style="left:8%;animation-duration:3.2s">💗</span>
+      <span class="fall" style="left:24%;animation-duration:4.1s;animation-delay:.6s">✨</span>
+      <span class="fall" style="left:42%;animation-duration:3.6s;animation-delay:1.2s">🏠</span>
+      <span class="fall" style="left:60%;animation-duration:4.4s;animation-delay:.3s">💛</span>
+      <span class="fall" style="left:78%;animation-duration:3.4s;animation-delay:.9s">✨</span>
+      <span class="fall" style="left:90%;animation-duration:4.8s;animation-delay:1.5s">💗</span>
+      <div class="e">🏡</div>
+      <h2>Aralık tamam! 🎉</h2>
+      <p>İkiniz de bu ayın taksidini ödediniz.<br>Yuvanıza bir adım daha 💕</p>
+      <div class="pill">Kalan toplam borç<b>63.333 TL</b></div>
+      <div class="both"><span>👰 Buket ✓</span><span>🤵 Ahmed ✓</span></div>
+      <p style="margin-top:16px;font-size:12px;opacity:.75">Sadece biri öderse daha küçük bir kutlama:<br>"Buket kendi payını ödedi 💕 sıra Ahmed'de"</p>
+    </div>
+  </div>
+  <div class="cap"><b>Ödedim kutlaması.</b> İkisi de ödeyince ay yeşile döner, tam ekran kutlama çıkar. Ay geçince taksit kendiliğinden sonraki aya kayar.</div>
+</div>
+
+</div>
+</body>
+</html>
