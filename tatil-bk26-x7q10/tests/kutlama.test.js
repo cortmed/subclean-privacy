@@ -430,3 +430,79 @@ test("iki fiş de varsa ikisi de zipte, PDF baytları bozulmaz", async () => {
   assert.match(a.text("toast"), /2 fiş indirildi/);
   assert.doesNotMatch(a.text("toast"), /bulunamadı/);
 });
+
+/* ---------------- Son inceleme düzeltmeleri ---------------- */
+
+// her özelliği sessizce kabul eden sahte WebAudio düğümü
+function fakeNode(){
+  const f = function(){ return fakeNode(); };
+  return new Proxy(f, { get(t, k){ if(k === "value" || k === "currentTime") return 0; if(k === "state") return "running";
+    if(k === Symbol.toPrimitive) return () => 0; return fakeNode(); }, set(){ return true; }, apply(){ return fakeNode(); } });
+}
+function fakeAudio(a){
+  const made = [];
+  a.ctx.AudioContext = function(){
+    const me = { closed: false, currentTime: 0, state: "running", destination: fakeNode(), sampleRate: 44100 };
+    me.close = () => { me.closed = true; return Promise.resolve(); };
+    me.resume = () => Promise.resolve();
+    ["createGain", "createOscillator", "createBufferSource", "createBiquadFilter", "createDynamicsCompressor", "createStereoPanner", "createConvolver", "createDelay"]
+      .forEach(k => { me[k] = () => fakeNode(); });
+    me.createBuffer = (c, n) => ({ getChannelData: () => new Float32Array(Math.max(1, n | 0)) });
+    made.push(me);
+    return me;
+  };
+  return made;
+}
+
+test("son taksiti ödeyen telefonda Harika'dan sonra açık ses bağlamı kalmaz, Ödedim sesi sahneyi ezmez", async () => {
+  const a = await homeApp({ items: { h1: tv() }, pays: paidMonths(["2027-01"]) }, SEEN);
+  const made = fakeAudio(a);
+  payBoth(a, "2026-12");
+  assert.equal(partyOpen(a), true);
+  assert.equal(made.filter(c => !c.closed).length, 1, "sahne sırasında tek bağlam");
+  a.ctx.hmCeleClose();
+  assert.deepEqual(made.filter(c => !c.closed).length, 0);
+});
+
+test("sıradan Ödedim sesi kısa süre sonra bağlamını kapatır", async () => {
+  const a = await homeApp({ items: { h1: tv({ inst: 3 }) } }, SEEN);
+  const made = fakeAudio(a);
+  a.ctx.hmPay("2026-12", "p1");
+  a.ctx.hmPay("2026-12", "p2");
+  assert.ok(made.length >= 1);
+  a.runTimeouts();
+  assert.equal(made.filter(c => !c.closed).length, 0);
+});
+
+test("kutlama katmanı yoksa hp.open takılı kalmaz", async () => {
+  const a = await homeApp({ items: { h1: tv() } }, { local: { hmCeleSeen: ["h1"] } });
+  const g = a.ctx.gid;
+  a.ctx.gid = id => id === "hmParty" ? null : g(id);
+  assert.equal(a.ctx.hmCeleShow("h1", "sahne"), false);
+  assert.equal(a.ctx.hp.open, false);
+  a.ctx.gid = g;
+});
+
+test("zip adı: ters bölü temizlenir, emoji ortadan bölünmez", async () => {
+  const a = await homeApp({});
+  assert.equal(a.ctx.hmZipName("a" + String.fromCharCode(92) + "b", "c.jpg", {}), "a_b - c.jpg");
+  for(let pad = 0; pad < 4; pad++){
+    const n = a.ctx.hmZipName("x".repeat(pad) + "🏠".repeat(80), "f.jpg", {});
+    assert.ok(n.length <= 120);
+    assert.doesNotThrow(() => encodeURIComponent(n), "yarım emoji: " + pad);
+    assert.doesNotThrow(() => a.ctx.hmUtf8(n));
+  }
+});
+
+test("zip hazırlanamazsa anlaşılır mesaj; çift dokunuş ikinci indirme başlatmaz", async () => {
+  const a = zipApp();
+  await a.settle();
+  const z = a.ctx.hmZip;
+  a.ctx.hmZip = () => { throw new Error("x"); };
+  await a.ctx.hmDownloadFiles();
+  assert.match(a.text("toast"), /indirilemedi/);
+  a.ctx.hmZip = z;
+  const p1 = a.ctx.hmDownloadFiles(), p2 = a.ctx.hmDownloadFiles();
+  await p1; await p2;
+  assert.equal(a.blobs.length, 1);
+});

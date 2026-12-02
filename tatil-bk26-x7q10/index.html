@@ -2773,9 +2773,10 @@ function hmPayFx(m, p, both){
     if(x) x.classList.remove("gold", "pop");
   }, 4000);
   if(hmCalm()) return;
-  try{
-    var t = hpAudio();
+  if(!hp.open) try{
+    var t = hpAudio(), mine = hp.ac;
     if(t !== null){
+      setTimeout(function(){ if(!hp.open && hp.ac === mine){ try{ mine.close(); }catch(e){} hp.ac = null; hp.master = null; } }, 2500);
       if(both) [72, 76, 79, 84].forEach(function(n, i){ hpPiano(n, t + i * .11, .09, 1.6); });
       else { hpPiano(84, t, .08, 1.2); hpPiano(88, t + .12, .08, 1.4); }
     }
@@ -3074,10 +3075,10 @@ function hmZip(entries){
   return out;
 }
 function hmZipName(itemName, fileName, used){
-  function clean(x){ return String(x || "").replace(/[\/:*?"<>|\x00-\x1f]/g, "_").trim(); }
+  function clean(x){ return String(x || "").replace(/[\\\/:*?"<>|\x00-\x1f]/g, "_").trim(); }
   var full = (clean(itemName) || "Yuvamız") + " - " + (clean(fileName) || "fiş");
   var dot = full.lastIndexOf("."), ext = dot > 0 && full.length - dot <= 6 ? full.slice(dot) : "", stem = ext ? full.slice(0, dot) : full;
-  stem = stem.slice(0, 120 - ext.length - 5);
+  stem = stem.slice(0, 120 - ext.length - 5).replace(/[\uD800-\uDBFF]$/, "");   // emojiyi ortadan bölme
   var name = stem + ext, k = 2;
   while(used[name.toLowerCase()]) name = stem + " (" + (k++) + ")" + ext;
   used[name.toLowerCase()] = true;
@@ -3089,6 +3090,12 @@ function hmDataBytes(data){
   return u;
 }
 function hmDownloadFiles(){
+  if(hm.zipBusy) return hm.zipBusy;
+  var p = hmDownloadFiles0();
+  hm.zipBusy = p;
+  return p.catch(function(){ showToast("Fişler indirilemedi 😕 Tekrar deneyin."); }).then(function(){ hm.zipBusy = null; });
+}
+function hmDownloadFiles0(){
   if(!hmOnline()){ showToast("📶 İnternet gerekli: fişleri indirmek için bağlanın"); return Promise.resolve(); }
   var meta = hmData().fileMeta || {}, ids = Object.keys(meta).filter(function(k){ return meta[k] && typeof meta[k] === "object"; });
   if(!ids.length){ showToast("Henüz fiş yok 🧾"); return Promise.resolve(); }
@@ -4689,6 +4696,7 @@ function hpAudio(){
   var C = window.AudioContext || window.webkitAudioContext;
   if(!C) return null;
   try{
+    if(hp.ac){ try{ hp.ac.close(); }catch(e){} hp.ac = null; }
     hp.ac = new C();
     hp.master = hp.ac.createGain(); hp.master.gain.value = .55;
     var comp = hp.ac.createDynamicsCompressor(); hp.master.connect(comp); comp.connect(hp.ac.destination);
@@ -5031,9 +5039,9 @@ function hmCeleShow(id, kind){
   var it = null;
   hmItems().forEach(function(x){ if(x.id === id) it = x; });
   if(!it || !HP_SCENES[kind]) return false;
+  var L = gid("hmParty"); if(!L) return false;
   hpStopAll();
   hp.open = true; hp.item = it; hp.kind = kind;
-  var L = gid("hmParty"); if(!L) return false;
   var calm = hmCalm(), live = (Date.now() - (hm.payTs || 0)) < 2000;
   L.innerHTML = HP_SCENES[kind](it) + (calm || live ? '' :
     '<button class="hp-tap" id="hpTap" onclick="hpTapStart()"><span>🎁</span><b>Bir sürprizimiz var!</b><small>Açmak için dokunun</small></button>');
