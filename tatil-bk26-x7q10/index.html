@@ -2306,6 +2306,8 @@ function hmMonthName(m){
 }
 function hmData(){ var h = state.data.home; return (h && typeof h === "object") ? h : {}; }
 function hmNum(x){ return (typeof x === "number" && isFinite(x)) ? x : 0; }
+/* Son taksit kutlamalarının dönüşüm sırası (ürüne bir kez "done" damgasıyla yazılır) */
+var HM_KINDS = ["sahne", "perde", "yolculuk", "gece"];
 /* Emoji alanı ekrana HTML olarak basılır: HTML karakterlerini at, kısa tut */
 function hmEmoji(v, def){
   var s = String(v == null ? "" : v).replace(/[<>&"'`]/g, "").trim().slice(0, 8);
@@ -2341,7 +2343,8 @@ function hmItems0(){
     out.push({ id:k, name:name, room: ids[it.room] ? it.room : "diger", status: bought ? "bought" : "todo",
       price:it.price, inst:inst, firstMonth:fm, jarId: it.jarId || null, jarCover: Math.max(0, hmNum(it.jarCover)),
       note: it.note ? String(it.note) : "", ts:hmNum(it.ts), boughtTs:hmNum(it.boughtTs),
-      files: Object.keys(it.files && typeof it.files === "object" ? it.files : {}) });
+      files: Object.keys(it.files && typeof it.files === "object" ? it.files : {}),
+      done: it.done && typeof it.done === "object" && HM_KINDS.indexOf(it.done.kind) > -1 ? { ts: hmNum(it.done.ts), kind: it.done.kind } : null });
   }
   out.sort(function(a, b){ return a.ts - b.ts; });
   return out;
@@ -2406,6 +2409,51 @@ function hmTotals(){
 function hmItemPaidCount(it){
   return hmItemMonths(it).filter(function(m){ return hmMState(m) === "paid"; }).length;
 }
+/* ---------------- Yuvamız: biten ürünler (son taksit kutlaması sırası) ---------------- */
+function hmIsDone(it){
+  return it.status === "bought" && it.inst >= 2 && hmMonthly(it) > 0 && hmItemPaidCount(it) === it.inst;
+}
+function hmSeen(){
+  try{ var v = JSON.parse(localStorage.getItem("hmCeleSeen")); return Array.isArray(v) ? v : null; }catch(e){ return null; }
+}
+function hmSeenSave(a){ try{ localStorage.setItem("hmCeleSeen", JSON.stringify(a)); }catch(e){} }
+function hmEndMonth(it){ var ms = hmItemMonths(it); return ms.length ? ms[ms.length - 1] : it.firstMonth; }
+/* Bitmiş ürünleri bulur: damgasızı damgalar, bu telefonda görülmemişleri döndürür.
+   İlk kurulumda (görülme listesi yokken) eldeki bitmişler sessizce görüldü sayılır. */
+function hmCeleCheck(){
+  if(hm.celeBusy) return [];
+  var items = hmItems(), seen = hmSeen(), first = !seen, out = [], stamp = [];
+  if(first && !items.length) return [];
+  seen = seen || [];
+  var stamped = items.filter(function(it){ return !!it.done; }).length;
+  var cand = items.filter(function(it){ return it.done || hmIsDone(it); });
+  cand.sort(function(a, b){
+    var ea = hmEndMonth(a), eb = hmEndMonth(b);
+    return ea < eb ? -1 : ea > eb ? 1 : (a.ts - b.ts) || (a.id < b.id ? -1 : 1);
+  });
+  cand.forEach(function(it){
+    if(seen.indexOf(it.id) > -1) return;
+    seen.push(it.id);
+    if(first) return;
+    var kind = it.done ? it.done.kind : HM_KINDS[stamped++ % HM_KINDS.length];
+    if(!it.done) stamp.push({ id: it.id, kind: kind });
+    out.push({ id: it.id, kind: kind });
+  });
+  if(first || out.length) hmSeenSave(seen);
+  if(!stamp.length) return out;
+  if(hm.pass) hm.pass = {};   // yazımdan sonra iç içe çizim eski önbelleği kullanmasın
+  hm.celeBusy = true;
+  try{ stamp.forEach(function(s){ op("home/items/" + s.id + "/done", { ts: Date.now(), kind: s.kind }); }); }
+  finally{ hm.celeBusy = false; }
+  return out;
+}
+function hmCeleRun(){
+  var q = hmWithPass(hmCeleCheck); if(!q.length) return;
+  hm.celeQ = (hm.celeQ || []).concat(q);
+  hm.celeLog = (hm.celeLog || []).concat(q);
+  hmCeleNext();
+}
+function hmCeleNext(){}
 function hmFinish(){
   var out = [];
   hmItems().forEach(function(it){
@@ -2700,7 +2748,7 @@ function saveItem(){
     if(old.firstMonth) rec.firstMonth = old.firstMonth;
     if(old.boughtTs) rec.boughtTs = old.boughtTs;
   }
-  ["files","jarId","jarCover"].forEach(function(k){ if(old[k] !== undefined && old[k] !== null) rec[k] = old[k]; });
+  ["files","jarId","jarCover","done"].forEach(function(k){ if(old[k] !== undefined && old[k] !== null) rec[k] = old[k]; });
   if(!rec.note) delete rec.note;
   if(typeof hmBeforeSave === "function") hmBeforeSave(id, rec, old, e);
   op("home/items/" + id, rec);
@@ -4369,6 +4417,8 @@ function renderCalendar(items){
 function render(){
   try { if(hm.open) renderHome(); if(hm.jarOpen) renderJar(); }
   catch(e){ if(typeof console !== "undefined" && console.error) console.error("Yuvamız çizilemedi"); }
+  try { hmCeleRun(); }
+  catch(e){ if(typeof console !== "undefined" && console.error) console.error("Kutlama açılamadı"); }
   var trip = currentTrip();
   document.getElementById("tripName").textContent = typeInfo(tripType(trip)).emoji + " " + (trip.meta.name || "Defter");
 
