@@ -477,7 +477,8 @@ test("reduced motion: kutlama konfetisiz ama metin aynı", async () => {
   assert.ok(a.el("hmCele").classList.contains("open"));
   a.ctx.matchMedia = () => ({ matches: false });
   a.ctx.hmUnpay("2026-12", "p2"); a.ctx.hmPay("2026-12", "p2");
-  assert.ok(n > 0);
+  assert.equal(n, 0);   // tam ekran konfeti artık yok; yerine küçük Ödedim anı (kutlama.test.js)
+  assert.ok(a.el("hmCele").classList.contains("open"));
   a.ctx.confetti = orig;
 });
 

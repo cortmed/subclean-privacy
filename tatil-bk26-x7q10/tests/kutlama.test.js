@@ -225,3 +225,36 @@ test("hareket azaltılmışsa sahne hemen son haliyle açılır, Harika görün�
   assert.equal(a.text("hpCntN"), "60.000 ₺");
   assert.doesNotMatch(a.html("hmParty"), /id="hpTap"/);
 });
+
+/* ---------------- Görev 3: aylık "Ödedim" anı ---------------- */
+
+function spyConfetti(a){ const calls = []; a.ctx.confetti = function(h){ calls.push(h); }; return calls; }
+
+test("biri ödeyince tam ekran konfeti yok, düğme yeri efekti ve toast var", async () => {
+  const a = await homeApp({ items: { h1: tv({ inst: 3 }) } }, SEEN);
+  const calls = spyConfetti(a);
+  a.ctx.hmPay("2026-12", "p2");
+  assert.deepEqual(calls, []);
+  assert.match(a.text("toast"), /Buket kendi payını ödedi/);
+  assert.ok(a.ctx.hm.payFx && a.ctx.hm.payFx.m === "2026-12" && a.ctx.hm.payFx.both === false);
+});
+
+test("ikisi de ödeyince ay şeridinde ay altın olur, Ay tamam kartı açılır", async () => {
+  const a = await homeApp({ items: { h1: tv({ inst: 3 }) } }, SEEN);
+  a.ctx.openHome();
+  const calls = spyConfetti(a);
+  payBoth(a, "2026-12");
+  assert.deepEqual(calls, []);
+  assert.match(a.html("hmStrip"), /class="mo paid[^"]*gold[^"]*" data-m="2026-12"/);
+  assert.ok(a.el("hmCele").classList.contains("open"));
+  assert.equal(partyOpen(a), false);
+  assert.equal(a.ctx.hm.payFx.both, true);
+});
+
+test("o ay ürün bitiyorsa Ay tamam kartı yerine büyük kutlama açılır", async () => {
+  const a = await homeApp({ items: { h1: tv() }, pays: paidMonths(["2027-01"]) }, SEEN);
+  payBoth(a, "2026-12");
+  assert.equal(a.el("hmCele").classList.contains("open"), false);
+  assert.equal(partyOpen(a), true);
+  a.ctx.hmCeleClose();
+});
