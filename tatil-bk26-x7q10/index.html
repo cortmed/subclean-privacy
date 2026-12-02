@@ -582,6 +582,23 @@ html[data-theme=nisan] .hmfab{background:linear-gradient(135deg,#b4547a,#cf7b98)
   background:#fff; color:#8f3b5e; cursor:pointer;}
 .hmcele .fall{position:absolute; top:-30px; font-size:20px; animation:hmfall linear infinite;}
 @keyframes hmfall{to{transform:translateY(110vh) rotate(360deg);}}
+/* 🧾 Fiş / fatura */
+.hmfiles{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;}
+.hmfile{display:flex; align-items:center; gap:6px; max-width:100%; padding:7px 8px 7px 10px; border-radius:12px; background:var(--bg);
+  border:1.5px solid var(--line); font-size:13px; color:var(--ink);}
+.hmfile span{cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:170px;}
+.hmfile.wait{opacity:.7; border-style:dashed;}
+.hmfile button{border:0; background:none; color:var(--muted); font-size:14px; cursor:pointer; padding:0 2px;}
+.hmup{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.hmup label{margin:0; display:block; text-align:center; border:1.5px dashed var(--line); border-radius:12px; padding:12px 6px;
+  font-size:13px; font-weight:700; color:var(--muted); cursor:pointer;}
+.hmup label b{display:block; font-size:20px;}
+.hmup input{display:none;}
+.hmview{position:fixed; inset:0; z-index:520; display:none; align-items:center; justify-content:center; background:rgba(10,6,8,.92); padding:16px;}
+.hmview.open{display:flex;}
+.hmview img{max-width:100%; max-height:100%; border-radius:10px; box-shadow:0 10px 40px rgba(0,0,0,.5);}
+.hmview button{position:absolute; top:calc(14px + env(safe-area-inset-top)); right:14px; width:40px; height:40px; border-radius:50%; border:0;
+  background:rgba(255,255,255,.18); color:#fff; font-size:18px; cursor:pointer;}
 /* 🫙 Kumbara ekranı (docs/mockups/kumbara.html) */
 #sheet-jar{z-index:102;}
 .hmjars{display:flex; gap:10px; overflow-x:auto; padding:2px 2px 4px; scrollbar-width:none;}
@@ -868,6 +885,7 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
   <button class="ghost" onclick="downloadBackup()">💾 Tüm veriyi yedekle (JSON indir)</button>
   <button class="ghost" onclick="document.getElementById('fRestore').click()">📥 Yedekten geri yükle</button>
   <input type="file" id="fRestore" accept="application/json,.json" style="display:none" onchange="restoreBackup(this.files[0]); this.value='';">
+  <div class="hint" style="margin-top:6px">🧾 Fiş fotoğrafları yedeğe dahil değildir (internette ayrı saklanır).</div>
   <button class="ghost" onclick="closeSheets()">Kapat</button>
 </div>
 
@@ -965,6 +983,11 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
   <button class="primary" onclick="saveJar()">Kaydet</button>
   <button class="ghost danger" id="jArch" style="display:none" onclick="jarArchive()">Kumbarayı arşivle</button>
   <button class="ghost" onclick="closeSheets()">Vazgeç</button>
+</div>
+
+<div class="hmview" id="hmView" onclick="closeHmView()">
+  <button aria-label="Kapat">✕</button>
+  <img id="hmViewImg" alt="Fiş / fatura">
 </div>
 
 <div class="hmcele" id="hmCele" onclick="closeHmCele()">
@@ -2654,6 +2677,7 @@ function delItem(){
   var it = hmRaw(e.id); if(!it) return;
   if(!confirm("\"" + it.name + "\" silinsin mi?")) return;
   if(typeof hmOnRemove === "function") hmOnRemove(e.id, it, "del");
+  Object.keys(it.files && typeof it.files === "object" ? it.files : {}).forEach(function(fid){ hmDropFile(null, fid); });
   op("home/items/" + e.id, null);
   closeSheets();
 }
@@ -2663,6 +2687,112 @@ function toggleItem(id){
   if(!confirm("\"" + it.name + "\" alınacaklara geri dönsün mü?\nTaksitleri hesaplardan çıkar.")) return;
   if(typeof hmOnRemove === "function") hmOnRemove(id, it, "todo");
   op("home/items/" + id + "/status", "todo");
+}
+
+/* ---------------- Yuvamız: fiş / fatura (files/ dalı, app/ dışında) ---------------- */
+hm.fileCache = {};
+var HM_PDF_MAX = 2 * 1024 * 1024;
+function hmOnline(){ return !!(state.db && state.connected); }
+function hmFilesBox(){
+  var e = hm.edit, box = gid("iFilesBox"); if(!e || !box) return;
+  var raw = e.id ? hmRaw(e.id) : null, meta = hmData().fileMeta || {}, chips = "";
+  Object.keys(raw && raw.files && typeof raw.files === "object" ? raw.files : {}).forEach(function(fid){
+    var m = meta[fid] || {}, ic = m.type === "application/pdf" ? "📄" : "🧾";
+    chips += '<div class="hmfile"><span onclick="hmViewFile(\'' + fid + '\')">' + ic + ' ' + escapeHtml(m.name || "dosya") + '</span>' +
+      '<button aria-label="Dosyayı sil" onclick="hmDelFile(\'' + e.id + '\',\'' + fid + '\')">✕</button></div>';
+  });
+  (e.pending || []).forEach(function(f){
+    chips += '<div class="hmfile wait"><span>⏳ ' + escapeHtml(f.name || "dosya") + '</span></div>';
+  });
+  box.innerHTML = '<label>Fiş / fatura</label>' + (chips ? '<div class="hmfiles">' + chips + '</div>' : '') +
+    '<div class="hmup"><label><b>📷</b>Fotoğraf çek<input type="file" accept="image/*" capture="environment" onchange="hmAddFiles(this)"></label>' +
+    '<label><b>🖼️</b>Galeriden / PDF<input type="file" accept="image/*,application/pdf" multiple onchange="hmAddFiles(this)"></label></div>' +
+    (e.pending && e.pending.length ? '<div class="hint" style="margin-top:6px">Kaydedince yüklenecek.</div>' : '');
+}
+function hmAddFiles(input){
+  var files = Array.prototype.slice.call((input && input.files) || []);
+  try{ input.value = ""; }catch(err){}
+  var e = hm.edit; if(!e || !files.length) return;
+  if(!hmOnline()){ showToast("📶 İnternet gerekli: fotoğraf yüklemek için bağlanın"); return; }
+  files.forEach(function(f){
+    if(e.id) hmUpload(e.id, f);
+    else e.pending.push(f);
+  });
+  hmFilesBox();
+}
+function hmUploadPending(id, e){
+  var list = (e && e.pending) || [];
+  if(e) e.pending = [];
+  list.forEach(function(f){ hmUpload(id, f); });
+}
+function hmFileData(f){
+  var type = String(f.type || "");
+  if(type === "application/pdf"){
+    if((f.size || 0) > HM_PDF_MAX) return Promise.reject({ code:"TOO_BIG" });
+    return new Promise(function(res, rej){
+      var r = new FileReader();
+      r.onload = function(){ res({ data:r.result, type:"application/pdf" }); };
+      r.onerror = function(){ rej({ code:"READ" }); };
+      r.readAsDataURL(f);
+    });
+  }
+  if(type.indexOf("image/") === 0) return downscale(f).then(function(d){ return { data:d, type:"image/jpeg" }; });
+  return Promise.reject({ code:"TYPE" });
+}
+function hmUpload(itemId, f){
+  if(!hmOnline()){ showToast("📶 İnternet gerekli: fotoğraf yüklemek için bağlanın"); return Promise.resolve(); }
+  var fid = rid("f"), name = String(f.name || "fiş").slice(0, 60);
+  return hmFileData(f).then(function(d){
+    var ts = Date.now(), size = Math.round(d.data.length * 3 / 4);
+    return state.db.ref("files/" + fid).set({ data:d.data, type:d.type, name:name, size:size, ts:ts }).then(function(){
+      hm.fileCache[fid] = d.data;
+      op("home/fileMeta/" + fid, { item:itemId, name:name, type:d.type, size:size, ts:ts });
+      op("home/items/" + itemId + "/files/" + fid, true);
+      hmFilesBox();
+      showToast(d.type === "application/pdf" ? "📄 Fatura eklendi" : "🧾 Fiş eklendi");
+    });
+  }).catch(function(err){
+    var c = err && err.code ? String(err.code) : "";
+    if(c === "TOO_BIG") alert("PDF çok büyük (2 MB'tan fazla). Fotoğrafını çekin 📷");
+    else if(c === "TYPE") alert("Sadece fotoğraf veya PDF eklenebilir 🙂");
+    else if(/PERMISSION_DENIED/i.test(c)) alert("Fotoğraf yüklenemedi: Firebase kurallarına files izni eklenmeli 🔒");
+    else alert("Fotoğraf yüklenemedi 😕 İnternet bağlantısını kontrol edip tekrar deneyin.");
+  });
+}
+function hmShowFile(data){
+  if(/^data:application\/pdf/.test(data)){
+    try{
+      var bin = atob(data.split(",")[1]), arr = new Uint8Array(bin.length);
+      for(var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      window.open(URL.createObjectURL(new Blob([arr], { type:"application/pdf" })), "_blank");
+    }catch(e){ alert("PDF açılamadı 😕"); }
+    return;
+  }
+  gid("hmViewImg").src = data;
+  gid("hmView").classList.add("open");
+}
+function closeHmView(){ gid("hmView").classList.remove("open"); gid("hmViewImg").src = ""; }
+function hmViewFile(fid){
+  if(hm.fileCache[fid]){ hmShowFile(hm.fileCache[fid]); return; }
+  if(!hmOnline()){ showToast("📶 İnternet gerekli: dosyayı açmak için bağlanın"); return; }
+  state.db.ref("files/" + fid).once("value").then(function(snap){
+    var v = snap.val();
+    if(!v || !v.data){ alert("Dosya bulunamadı 😕"); return; }
+    hm.fileCache[fid] = v.data;
+    hmShowFile(v.data);
+  }).catch(function(){ alert("Dosya açılamadı 😕"); });
+}
+function hmDropFile(itemId, fid){
+  if(state.db) state.db.ref("files/" + fid).set(null).catch(function(){});
+  delete hm.fileCache[fid];
+  op("home/fileMeta/" + fid, null);
+  if(itemId) op("home/items/" + itemId + "/files/" + fid, null);
+}
+function hmDelFile(itemId, fid){
+  if(!hmOnline()){ showToast("📶 İnternet gerekli: dosyayı silmek için bağlanın"); return; }
+  if(!confirm("Bu dosya silinsin mi?")) return;
+  hmDropFile(itemId, fid);
+  hmFilesBox();
 }
 
 /* ---------------- Yuvamız: kumbara (veri + ekran) ---------------- */

@@ -128,11 +128,19 @@ function makeFirebase(serverData, opts){
             },
             set(v){
               if(!fb.connected) return new Promise(() => {}); // asılı kalır (çevrimdışı)
+              if(opts.filesError && p.indexOf("files/") === 0) return Promise.reject({ code: opts.filesError });
               writes.push({ path: p, value: clone(v) });
               setPath(server, p, clone(v));
               return Promise.resolve().then(() => {
                 listeners.forEach(cb => cb({ val: () => clone(server.app) }));
               });
+            },
+            remove(){ return this.set(null); },
+            once(){
+              if(!fb.connected) return new Promise(() => {});
+              let node = server;
+              for(const k of p.split("/")){ node = node && typeof node === "object" ? node[k] : undefined; }
+              return Promise.resolve({ val: () => clone(node) });
             }
           };
         }
@@ -172,14 +180,14 @@ function prune(o){
 function clone(x){ return x === undefined || x === null ? (x === undefined ? null : null) : JSON.parse(JSON.stringify(x)); }
 
 // ---------------- Uygulamayı başlat ----------------
-// opts: { now, server (app/ verisi), local (localStorage başlangıcı), connected, noFirebase }
+// opts: { now, server (app/ verisi), local (localStorage başlangıcı), connected, noFirebase, filesError (files/ yazımında hata kodu) }
 function loadApp(opts){
   opts = opts || {};
   const dom = makeDom();
   const ls = new Map();
   Object.entries(opts.local || {}).forEach(([k, v]) => ls.set(k, JSON.stringify(v)));
   const alerts = [], confirms = [], downloads = [];
-  const fb = makeFirebase(opts.server, { connected: opts.connected });
+  const fb = makeFirebase(opts.server, { connected: opts.connected, filesError: opts.filesError });
   const timers = [];
 
   const sandbox = {
@@ -207,6 +215,7 @@ function loadApp(opts){
     FileReader: function(){
       const r = this;
       r.readAsText = f => { r.result = typeof f === "string" ? f : f.text; r.onload && r.onload(); };
+      r.readAsDataURL = f => { r.result = f.dataUrl; Promise.resolve().then(() => r.onload && r.onload()); };
     },
     Image: function(){},
     __confirm: true

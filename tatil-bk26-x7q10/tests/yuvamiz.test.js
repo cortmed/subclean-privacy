@@ -749,3 +749,126 @@ test("kumbara kapanınca döngü durur, salla çökmez", async () => {
   assert.equal(a.ctx.kb.running, false);
   assert.ok(!a.el("kb").classList.contains("open"));
 });
+
+/* ---------------- Görev 7: fiş / fatura fotoğrafları ---------------- */
+
+const IMG = { name: "fis.jpg", type: "image/jpeg", size: 2400000 };
+function fakeDownscale(a){ a.ctx.downscale = () => Promise.resolve("data:image/jpeg;base64,QUJD"); }
+function filesOf(a){ return clone(a.fb.server.files || {}); }
+
+test("fotoğraf files/ altına gider; app/ altına base64 girmez; meta ve bağlantı yazılır", async () => {
+  const a = await homeApp({ items: { h1: clone(TV) } });
+  fakeDownscale(a);
+  a.ctx.openItem("h1");
+  a.ctx.hmAddFiles({ files: [IMG], value: "x" });
+  await a.settle();
+  const fs = filesOf(a), ids = Object.keys(fs);
+  assert.equal(ids.length, 1);
+  const fid = ids[0];
+  assert.match(fs[fid].data, /^data:image\/jpeg;base64,/);
+  assert.equal(fs[fid].type, "image/jpeg");
+  assert.doesNotMatch(JSON.stringify(a.fb.server.app), /base64/);
+  const meta = a.fb.server.app.home.fileMeta[fid];
+  assert.equal(meta.item, "h1"); assert.equal(meta.name, "fis.jpg"); assert.equal(meta.type, "image/jpeg");
+  assert.equal(a.fb.server.app.home.items.h1.files[fid], true);
+  assert.ok(strip(a.html("iFilesBox")).includes("fis.jpg"));
+  // görüntüleme: indirir ve tam ekran gösterir
+  a.ctx.hmViewFile(fid);
+  await a.settle();
+  assert.ok(a.el("hmView").classList.contains("open"));
+  assert.match(a.el("hmViewImg").src, /^data:image\/jpeg/);
+});
+
+test("çevrimdışı veya yerel modda: 'İnternet gerekli', hiçbir şey yazılmaz", async () => {
+  const a = await homeApp({ items: { h1: clone(TV) } }, { connected: false });
+  fakeDownscale(a);
+  a.ctx.openItem("h1");
+  a.ctx.hmAddFiles({ files: [IMG] });
+  await a.settle();
+  assert.match(a.text("toast"), /İnternet gerekli/);
+  assert.deepEqual(filesOf(a), {});
+  assert.equal((a.data().home || {}).fileMeta, undefined);
+  const b = await homeApp({ items: { h1: clone(TV) } }, { noFirebase: true });
+  b.ctx.openItem("h1");
+  b.ctx.hmAddFiles({ files: [IMG] });
+  assert.match(b.text("toast"), /İnternet gerekli/);
+});
+
+test("Firebase izin hatası anlaşılır mesaj verir, meta yazılmaz", async () => {
+  const a = await homeApp({ items: { h1: clone(TV) } }, { filesError: "PERMISSION_DENIED" });
+  fakeDownscale(a);
+  a.ctx.openItem("h1");
+  a.ctx.hmAddFiles({ files: [IMG] });
+  await a.settle();
+  assert.match(a.alerts[a.alerts.length - 1], /files izni/);
+  assert.equal((a.data().home || {}).fileMeta, undefined);
+  assert.deepEqual(clone(a.data().home.items.h1.files || {}), {});
+});
+
+test("PDF: 2 MB üstü reddedilir, küçüğü olduğu gibi yüklenir; başka tür reddedilir", async () => {
+  const a = await homeApp({ items: { h1: clone(TV) } });
+  a.ctx.openItem("h1");
+  a.ctx.hmAddFiles({ files: [{ name: "fatura.pdf", type: "application/pdf", size: 3 * 1024 * 1024, dataUrl: "data:application/pdf;base64,QQ==" }] });
+  await a.settle();
+  assert.match(a.alerts[a.alerts.length - 1], /PDF çok büyük/);
+  assert.deepEqual(filesOf(a), {});
+  a.ctx.hmAddFiles({ files: [{ name: "fatura.pdf", type: "application/pdf", size: 120000, dataUrl: "data:application/pdf;base64,QQ==" }] });
+  await a.settle();
+  const fs = Object.values(filesOf(a));
+  assert.equal(fs.length, 1);
+  assert.equal(fs[0].type, "application/pdf");
+  a.ctx.hmAddFiles({ files: [{ name: "x.zip", type: "application/zip", size: 10 }] });
+  await a.settle();
+  assert.match(a.alerts[a.alerts.length - 1], /fotoğraf veya PDF/);
+});
+
+test("dosya silme: files/, meta ve bağlantı kalkar; ürün silinince dosyaları da gider", async () => {
+  const a = await homeApp({ items: { h1: clone(TV) } });
+  fakeDownscale(a);
+  a.ctx.openItem("h1");
+  a.ctx.hmAddFiles({ files: [IMG, Object.assign({}, IMG, { name: "fis2.jpg" })] });
+  await a.settle();
+  const [f1, f2] = Object.keys(filesOf(a));
+  a.ctx.hmDelFile("h1", f1);
+  await a.settle();
+  assert.equal(filesOf(a)[f1], undefined);
+  assert.equal(a.fb.server.app.home.fileMeta[f1], undefined);
+  assert.equal((a.fb.server.app.home.items.h1.files || {})[f1], undefined);
+  a.ctx.openItem("h1"); a.ctx.delItem();
+  await a.settle();
+  assert.deepEqual(filesOf(a), {});
+  assert.equal((a.fb.server.app.home || {}).fileMeta, undefined);
+  assert.ok(f2);
+});
+
+test("yeni ürünün bekleyen dosyaları kayıttan sonra yüklenir", async () => {
+  const a = await homeApp();
+  fakeDownscale(a);
+  a.ctx.openItem();
+  fillItem(a, { status: "bought", name: "Koltuk", price: "45.000", inst: 6, month: "2026-12" });
+  a.ctx.hmAddFiles({ files: [IMG] });
+  await a.settle();
+  assert.deepEqual(filesOf(a), {});
+  assert.ok(strip(a.html("iFilesBox")).includes("fis.jpg"));
+  a.ctx.saveItem();
+  await a.settle();
+  const [id, it] = Object.entries(homeItemsOf(a))[0];
+  const fids = Object.keys(it.files || {});
+  assert.equal(fids.length, 1);
+  assert.equal(a.fb.server.app.home.fileMeta[fids[0]].item, id);
+  assert.ok(filesOf(a)[fids[0]]);
+});
+
+test("yedek ekranında fotoğrafların yedeğe girmediği yazılı; yedek dosyasında base64 yok", async () => {
+  const { HTML } = require("./harness");
+  assert.match(HTML, /Fiş fotoğrafları yedeğe dahil değildir/);
+  const a = await homeApp({ items: { h1: clone(TV) } });
+  fakeDownscale(a);
+  a.ctx.openItem("h1");
+  a.ctx.hmAddFiles({ files: [IMG] });
+  await a.settle();
+  a.ctx.downloadBackup();
+  const backup = a.downloads[a.downloads.length - 1];
+  assert.doesNotMatch(backup, /base64/);
+  assert.match(backup, /fileMeta/);
+});
