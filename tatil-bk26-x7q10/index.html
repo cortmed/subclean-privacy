@@ -1593,10 +1593,16 @@ function restoreBackup(file){
     if(!tn){ alert("Yedekte hiç defter bulunamadı 😕"); return; }
     var cur = 0;
     for(var c in (state.data.trips || {})) cur += Object.keys(state.data.trips[c].expenses || {}).length;
+    var keepHome = !d.home && state.data.home, hsrc = d.home || state.data.home || {};
+    var hn = Object.keys(hsrc.items && typeof hsrc.items === "object" ? hsrc.items : {}).length,
+        jn = Object.keys(hsrc.jars && typeof hsrc.jars === "object" ? hsrc.jars : {}).length;
+    var homeLine = (d.home || keepHome) ? "\n🏠 Yuvamız: " + hn + " ürün, " + jn + " kumbara" +
+      (keepHome ? " (yedekte Yuvamız yok, mevcut Yuvamız korunacak)" : "") : "";
     if(!confirm("Yedek içeriği:\n" + tn + " defter, " + en + " masraf\n(" + names.slice(0,4).join(", ") +
-      (names.length > 4 ? "..." : "") + ")\n\nŞu anki " + cur + " masraf bununla DEĞİŞTİRİLECEK.\nDevam edilsin mi?")) return;
+      (names.length > 4 ? "..." : "") + ")" + homeLine + "\n\nŞu anki " + cur + " masraf bununla DEĞİŞTİRİLECEK.\nDevam edilsin mi?")) return;
     if(!confirm("Son onay: mevcut veriler silinip yedek yüklenecek.\nGeri alınamaz — istersen önce mevcut veriyi yedekle.")) return;
     state.calMonth = null;
+    if(keepHome) d.home = JSON.parse(JSON.stringify(state.data.home));
     opRoot(d);
     ensureTrip();
     render();

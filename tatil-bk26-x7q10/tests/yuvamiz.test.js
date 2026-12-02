@@ -872,3 +872,29 @@ test("yedek ekranında fotoğrafların yedeğe girmediği yazılı; yedek dosyas
   assert.doesNotMatch(backup, /base64/);
   assert.match(backup, /fileMeta/);
 });
+
+/* ---------------- Görev 8: geri yükleme Yuvamız'ı korur ---------------- */
+
+test("home'suz eski yedek mevcut Yuvamız'ı silmez; onay metni sayıları içerir", async () => {
+  const a = await homeApp(jarHome(5000, { items: { h1: clone(TV), h3: clone(BULASIK) } }));
+  const before = clone(a.data().home);
+  const old = clone(LEGACY_MIN);
+  a.ctx.restoreBackup(JSON.stringify(old));
+  await a.settle();
+  assert.match(a.confirms[0], /Yuvamız: 2 ürün, 2 kumbara/);
+  assert.match(a.confirms[0], /yedekte Yuvamız yok, mevcut Yuvamız korunacak/);
+  assert.deepEqual(clone(a.data().home), before);
+  assert.deepEqual(clone(a.fb.server.app.home), before);
+  assert.deepEqual(clone(a.fb.server.app.trips), clone(old.trips));
+});
+
+test("home'lu yedek Yuvamız'ı değiştirir", async () => {
+  const a = await homeApp(jarHome(5000, { items: { h1: clone(TV), h3: clone(BULASIK) } }));
+  const bk = clone(LEGACY_MIN);
+  bk.home = { items: { h9: clone(BUZ) } };
+  a.ctx.restoreBackup(JSON.stringify(bk));
+  await a.settle();
+  assert.match(a.confirms[0], /Yuvamız: 1 ürün, 0 kumbara/);
+  assert.doesNotMatch(a.confirms[0], /korunacak/);
+  assert.deepEqual(clone(a.fb.server.app.home), bk.home);
+});
