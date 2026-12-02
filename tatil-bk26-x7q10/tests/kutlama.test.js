@@ -258,3 +258,73 @@ test("o ay ürün bitiyorsa Ay tamam kartı yerine büyük kutlama açılır", a
   assert.equal(partyOpen(a), true);
   a.ctx.hmCeleClose();
 });
+
+/* ---------------- Görev 4: kumbara hedef tarihi ---------------- */
+
+const JDEC = ts("2026-12-05T12:00:00+03:00");
+function jarH(j, bal){
+  return { jars: { j1: Object.assign({ name: "Bulaşık makinesi", emoji: "🍽️", goal: 22000, ts: 1 }, j || {}) },
+    jarTx: bal ? { j1: { x1: { who: "p2", amt: bal, ts: JDEC } } } : {} };
+}
+
+test("hedef tarihi kaydedilir ve geri gelir", async () => {
+  const a = await homeApp({});
+  a.ctx.openJarNew();
+  a.el("jName").value = "Balayı"; a.el("jGoal").value = "22.000"; a.el("jDue").value = "2027-05";
+  a.ctx.saveJar();
+  await a.settle();
+  const jars = clone(a.fb.server.app.home.jars), id = Object.keys(jars)[0];
+  assert.equal(jars[id].due, "2027-05");
+  a.ctx.openJarNew(id);
+  assert.equal(a.el("jDue").value, "2027-05");
+  assert.notEqual(a.el("jDueRow").style.display, "none");
+  assert.match(a.html("jDue"), /value="">Tarih yok/);
+});
+
+test("aylık gereken: 14.500 var, hedef 22.000, Mayıs 2027 → 6 ay, ayda 1.250, kişi başı 625", async () => {
+  const a = await homeApp(jarH({ due: "2027-05" }, 14500));
+  const p = clone(a.ctx.hmJarPlan(a.ctx.hmJarOf("j1")));
+  assert.deepEqual(p, { due: "2027-05", months: 6, perMonth: 1250, perPerson: 625, late: false });
+  a.ctx.openJar("j1");
+  const s = strip(a.html("kbSub"));
+  assert.ok(s.includes("Mayıs 2027"), s);
+  assert.ok(s.includes("ayda 1.250 ₺"), s);
+  assert.ok(s.includes("kişi başı 625 ₺"), s);
+});
+
+test("tarih geçtiyse 'Hedef tarihi geçti', hedefe ulaştıysa satır yok, hedefsizse seçici gizli", async () => {
+  let a = await homeApp(jarH({ due: "2026-10" }, 1000));
+  assert.equal(a.ctx.hmJarPlan(a.ctx.hmJarOf("j1")).late, true);
+  a.ctx.openJar("j1");
+  assert.match(strip(a.html("kbSub")), /Hedef tarihi geçti/);
+  a = await homeApp(jarH({ due: "2027-05" }, 22000));
+  assert.equal(a.ctx.hmJarPlan(a.ctx.hmJarOf("j1")), null);
+  a.ctx.openJar("j1");
+  assert.doesNotMatch(strip(a.html("kbSub")), /ayda|tarihi/);
+  a = await homeApp(jarH({ goal: 0, due: "2027-05" }, 500));
+  assert.equal(a.ctx.hmJarPlan(a.ctx.hmJarOf("j1")), null);
+  a.ctx.openJarNew("j1");
+  assert.equal(a.el("jDueRow").style.display, "none");
+  a.el("jGoal").value = "5.000"; a.ctx.hmJDueSync();
+  assert.notEqual(a.el("jDueRow").style.display, "none");
+});
+
+test("eksi bakiye uyarısı öncelikli", async () => {
+  const a = await homeApp(jarH({ due: "2027-05" }, -300));
+  a.ctx.openJar("j1");
+  const s = strip(a.html("kbSub"));
+  assert.match(s, /eksiye düştü/);
+  assert.doesNotMatch(s, /ayda/);
+});
+
+test("bozuk due yok sayılır; hedefsiz kayıtta due yazılmaz", async () => {
+  const a = await homeApp(jarH({ due: "2027-13" }, 100));
+  assert.equal(a.ctx.hmJarPlan(a.ctx.hmJarOf("j1")), null);
+  a.ctx.openJarNew();
+  a.el("jName").value = "Kenara"; a.el("jGoal").value = ""; a.el("jDue").value = "2027-05";
+  a.ctx.saveJar();
+  await a.settle();
+  const jars = clone(a.fb.server.app.home.jars);
+  const k = Object.keys(jars).find(x => jars[x].name === "Kenara");
+  assert.equal(jars[k].due, undefined);
+});

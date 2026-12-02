@@ -1081,7 +1081,8 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
     <div><label>Ad</label><input type="text" id="jName" maxlength="30" placeholder="Örn: Balayı / Kenara"></div>
   </div>
   <label>Hedef (TL) · boş bırakırsanız hedefsiz biriktirir</label>
-  <input type="text" id="jGoal" inputmode="decimal" placeholder="Örn: 22.000">
+  <input type="text" id="jGoal" inputmode="decimal" placeholder="Örn: 22.000" oninput="hmJDueSync()">
+  <div id="jDueRow"><label>Hedef tarihi (isteğe bağlı)</label><select id="jDue"></select></div>
   <label>Bir alınacağa bağla (isteğe bağlı)</label>
   <select id="jItem"></select>
   <button class="primary" onclick="saveJar()">Kaydet</button>
@@ -3077,10 +3078,20 @@ function hmJars(incArchived){
     var month = 0;
     hmJarTx(k).forEach(function(t){ if(t.amt > 0 && hmMonth(t.ts) === cur) month += t.amt; });
     out.push({ id:k, name:String(j.name).trim(), emoji: hmEmoji(j.emoji, "🫙"), goal: Math.max(0, hmNum(j.goal)), itemId: j.itemId || null,
-      ts:hmNum(j.ts), archived: !!j.archived, doneTs:hmNum(j.doneTs), bal:hmJarBal(k), month:month });
+      due: hmOkMonth(j.due) ? j.due : null, ts:hmNum(j.ts), archived: !!j.archived, doneTs:hmNum(j.doneTs), bal:hmJarBal(k), month:month });
   }
   out.sort(function(a, b){ return a.ts - b.ts; });
   return out;
+}
+// hedef tarihi olan kumbara: kalan tutar, bu aydan hedef ayına kadar (o ay dahil) eşit bölünür
+function hmJarPlan(j){
+  if(!j || !(j.goal > 0) || !j.due) return null;
+  var left = j.goal - j.bal;
+  if(!(left > 0.005)) return null;
+  var cur = hmMonth(Date.now()), months = hmMonthsBetween(cur, j.due) + 1;
+  if(months < 1) return { due: j.due, months: 0, perMonth: 0, perPerson: 0, late: true };
+  var per = Math.round(left / months * 100) / 100;
+  return { due: j.due, months: months, perMonth: per, perPerson: Math.round(per / 2 * 100) / 100, late: false };
 }
 function hmJarOf(id){ var r = null; hmJars(true).forEach(function(j){ if(j.id === id) r = j; }); return r; }
 function hmJarTotalBox(){
@@ -3126,6 +3137,11 @@ function hmJOther(){
   if(v > 0){ hm.jAmt = v; renderJar(); }
 }
 function renderJar(){ return hmWithPass(renderJar0); }
+function hmJarPlanLine(j){
+  var p = hmJarPlan(j); if(!p) return "";
+  if(p.late) return '<br><small>📅 Hedef tarihi geçti (' + hmMonthName(p.due) + '). Yeni tarih için kumbarayı düzenleyin.</small>';
+  return '<br><small>📅 ' + hmMonthName(p.due) + ' sonuna kadar ayda <em>' + hmN(p.perMonth) + ' ₺</em> (kişi başı ' + hmN(p.perPerson) + ' ₺)</small>';
+}
 function renderJar0(){
   if(!gid("kb") || !hm.jarOpen) return;
   var j = hmJarOf(hm.jar);
@@ -3140,7 +3156,7 @@ function renderJar0(){
   gid("kbSub").innerHTML = j.bal < -0.005
     ? '<em>⚠️ İki telefondan aynı anda çekilmiş, kumbara ' + hmN(-j.bal) + ' ₺ eksiye düştü.</em> Fark kadar para atınca düzelir.'
     : j.goal
-    ?(left > 0.005 ? 'Hedefe <em>' + hmN(left) + ' ₺</em> kaldı, %' + Math.min(99, Math.round(j.bal / j.goal * 100)) + ' doldu' : '<em>Hedefe ulaştınız 🎉</em>')
+    ?(left > 0.005 ? 'Hedefe <em>' + hmN(left) + ' ₺</em> kaldı, %' + Math.min(99, Math.round(j.bal / j.goal * 100)) + ' doldu' + hmJarPlanLine(j) : '<em>Hedefe ulaştınız 🎉</em>')
     : 'Hedef yok, biriktikçe dolar. Bu ay <em>+' + hmN(j.month) + ' ₺</em>';
   gid("kbWho").innerHTML = HM_WHO.map(function(w){
     return '<button aria-pressed="' + (hm.jWho === w.p) + '" onclick="hmJWho(\'' + w.p + '\')">' + w.emoji + ' ' + escapeHtml(w.name) + '</button>';
@@ -3572,16 +3588,25 @@ function openJarNew(id){
       opts += '<option value="' + it.id + '">' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + ' · ~' + hmN(it.price) + '</option>';
   });
   gid("jItem").innerHTML = opts;
+  var cur = hmMonth(Date.now()), dopt = '<option value="">Tarih yok</option>', ms = [];
+  for(var k = 0; k <= 60; k++) ms.push(hmAddM(cur, k));
+  if(j && j.due && ms.indexOf(j.due) < 0) ms.unshift(j.due);
+  ms.forEach(function(m){ dopt += '<option value="' + m + '">' + hmMonthName(m) + '</option>'; });
+  gid("jDue").innerHTML = dopt;
+  gid("jDue").value = j && j.due ? j.due : "";
+  hmJDueSync();
   gid("jItem").value = j && j.itemId ? j.itemId : "";
   gid("jArch").style.display = j && !j.archived ? "" : "none";
   openSh("sheet-jar");
 }
+function hmJDueSync(){ var r = gid("jDueRow"); if(r) r.style.display = hmAmt(gid("jGoal").value) > 0 ? "" : "none"; }
 function saveJar(){
   var name = gid("jName").value.trim();
   if(!name){ alert("Kumbaraya bir ad verin 🙂"); return; }
   var id = hm.jarEdit || rid("j"), old = (hmData().jars || {})[id] || {};
   var rec = { name:name, emoji: hmEmoji(gid("jEmoji").value, "🫙"), goal: Math.max(0, hmAmt(gid("jGoal").value)), ts: old.ts || Date.now() };
   if(gid("jItem").value) rec.itemId = gid("jItem").value;
+  if(rec.goal > 0 && hmOkMonth(gid("jDue").value)) rec.due = gid("jDue").value;
   if(old.archived) rec.archived = true;
   if(old.doneTs) rec.doneTs = old.doneTs;
   op("home/jars/" + id, rec);
