@@ -43,9 +43,9 @@ trips/{id}:
 home/                                                                 // Yuvamız (ev eşyası, taksit, kumbara)
   items/{id}:    { name, room, status:"bought"|"todo", price, inst, firstMonth:"YYYY-MM", ts, note?, files?, jarId?, jarCover?,
                    done?: { ts, kind }, owner?:"p1"|"p2" }   // done: son taksit bitince BİR KEZ yazılır, düzenlemede korunur
-                                              // owner: kişinin kendi aldığı ve taksidini kendi ödediği ürün (👰 çeyiz); ortak hesaba girmez
+                                              // owner: kişinin kendi aldığı ürün (👰 çeyiz); ortak hesaba girmez, taksiti uygulamada TAKİP EDİLMEZ
   pays/{YYYY-MM}/{p1|p2}: { ts, amt }
-  ownPays/{YYYY-MM}/{p1|p2}: { ts, amt }      // kendi (bölünmeyen) taksit ödemesi — çeyiz
+  ownPays/{YYYY-MM}/{p1|p2}: { ts, amt }      // ESKİ: çeyiz taksit ödemeleri; artık okunmuyor, silme
   jars/{id}:     { name, emoji, goal, ts, itemId?, due?:"YYYY-MM", archived?, doneTs? }   // due: hedef tarihi
   jarTx/{jarId}/{id}: { who, amt (± ), ts, note? }
   fileMeta/{fid}: { item, name, type, size, ts }   // dosyanın kendisi app/ dışında: files/{fid}
@@ -96,7 +96,8 @@ Rewind: `rwYearCards(y)` (yılın rewind'i; `rwYearOf`: Ocak ayında geçen yıl
 iki tarafa simetrik alkış kartı, yalnız kişinin kendi verisinden, tutarsız ve kıyassız). Motor (Rewind 2.0): hikâye gibi
 otomatik ilerleme (`rwArm`, `rwPause/rwResume`, basılı tut `rwDown/rwUp`, `rwTap`), WebAudio müzik (`RW_MOODS` trip/love,
 `rwToggleMute`), çeşitli giriş animasyonları (`RW_FX`), parıltı/havai fişek tuvali (`rwCv`), arka planda durur (`rwVis`).
-Çeyiz: `hmOwnDue/hmOwnPaid/hmOwnState`, `hmPayOwn/hmUnpayOwn`; kumbaraya bağlı üründe çeyiz seçeneği yok. Fiş tarama: Tesseract (`scanReceipt`).
+Çeyiz: `hmItemMonths` çeyizde boş döner (kalan taksit, ay kartı satırı, bitiş sırası, kutlama yok); yalnız toplam kartındaki
+"Buket'in çeyizi" kutusu ve rewind kartları. Kumbaraya bağlı üründe çeyiz seçeneği yok. Fiş tarama: Tesseract (`scanReceipt`).
 Yuvamız kutlamaları: bir ürünün tüm taksitleri ödenince (`hmIsDone`) `hmCeleRun` → büyük sahne (`HP_SCENES`/`HP_PLAY`:
 sahne, perde, yolculuk, gece; sırayla döner), havai fişek "Harika"ya basılana kadar sürer, arka planda durur.
 Her ay "Ödedim": `hmPayFx` (kalpler, aya uçan para, ikisi de ödeyince ay altın + "Ay tamam" kartı; o ay ürün bitiyorsa

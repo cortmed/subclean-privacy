@@ -2813,8 +2813,9 @@ function hmMonthly(it){
   if(it.status !== "bought") return 0;
   return Math.max(0, it.price - (it.jarCover || 0)) / it.inst;
 }
+// çeyiz (owner'lı ürün): taksitini kişi uygulama dışında öder; ayları takip edilmez (kalan taksit, ay kartı, bitiş sırası yok)
 function hmItemMonths(it){
-  if(!(hmMonthly(it) > 0)) return [];
+  if(it.owner || !(hmMonthly(it) > 0)) return [];
   var out = [];
   for(var i = 0; i < it.inst; i++) out.push(hmAddM(it.firstMonth, i));
   return out;
@@ -3124,7 +3125,7 @@ function hmItemSub(it){
   if(it.owner) p.push(it.owner === "p2" ? "👰 çeyiz" : "🤵 kendi");
   if(it.status === "bought"){
     if(it.jarId) p.push("🫙 kumbaradan");
-    if(hmMonthly(it) > 0) p.push(it.inst > 1 ? hmItemPaidCount(it) + "/" + it.inst + " taksit" : "peşin");
+    if(hmMonthly(it) > 0) p.push(it.inst > 1 ? (it.owner ? "" : hmItemPaidCount(it) + "/") + it.inst + " taksit" : "peşin");
   } else p.push("alınacak");
   if(it.files.length) p.push("🧾 " + it.files.length);
   if(it.note) p.push("📝 " + it.note);

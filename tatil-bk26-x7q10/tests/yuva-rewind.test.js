@@ -47,7 +47,7 @@ test("çeyiz kartı Buket'in emeğini anlatır: tutar, ürün, kendi ödediği t
   assert.match(s, /3\.000/);
   assert.match(s, /Nevresim/);
   assert.match(s, /kendi/i);
-  assert.match(s, /1\s*\/\s*3/, "ödenen çeyiz taksidi / toplam");
+  assert.doesNotMatch(s, /\/\s*3|taksidi ödendi/, "çeyiz taksiti takip edilmez");
 });
 
 test("alkış kartları simetrik: ikisi de kendi verisinden övülür, para ve kıyas yok", async () => {

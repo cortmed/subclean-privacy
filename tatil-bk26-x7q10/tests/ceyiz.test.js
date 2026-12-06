@@ -1,4 +1,6 @@
-// 👰 Çeyiz: Buket'in kendi aldığı ve taksitlerini kendi ödediği ürünler. Çalıştırma (tatil-bk26-x7q10 klasöründen):  node --test tests/
+// 👰 Çeyiz: Buket'in kendi aldığı ve taksitlerini uygulama dışında kendi ödediği ürünler.
+// Ortak hesaba girmez, taksiti uygulamada takip edilmez (7 Aralık kararı: "Takip etme").
+// Çalıştırma (tatil-bk26-x7q10 klasöründen):  node --test tests/
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -19,8 +21,10 @@ async function homeApp(home, opts){
 }
 // ortak TV: 2.000 / 2 ay (Ara–Oca) → kişi başı ayda 500
 const TV = { name: "Televizyon", room: "salon", status: "bought", price: 2000, inst: 2, firstMonth: "2026-12", ts: 1 };
-// çeyiz: 3.000 / 3 ay (Ara–Şub) → Buket ayda 1.000
+// çeyiz: 3.000 / 3 ay (Ara–Şub) — Buket uygulama dışında öder
 const NEV = { name: "Nevresim takımı", room: "yatak", status: "bought", price: 3000, inst: 3, firstMonth: "2026-12", ts: 2, owner: "p2" };
+// geçmişten başlayan çeyiz (ekrandaki durum: kalan taksit = toplam görünüyordu)
+const OLD = { name: "Yemek takımı", room: "mutfak", status: "bought", price: 6000, inst: 6, firstMonth: "2026-08", ts: 3, owner: "p2" };
 function serverHome(a){ return clone(a.fb.server.app.home || {}); }
 
 test("çeyiz ortak hesaba girmez: kişi başı pay, aylar ve kalan yalnız ortak üründen", async () => {
@@ -31,84 +35,67 @@ test("çeyiz ortak hesaba girmez: kişi başı pay, aylar ve kalan yalnız ortak
   assert.equal(t.spent, 2000);
   assert.equal(t.remaining, 2000);
   assert.equal(t.own.p2.spent, 3000);
-  assert.equal(t.own.p2.remaining, 3000);
   assert.equal(t.own.p1.spent, 0);
 });
 
-test("çeyiz taksidi Buket'in kendi ödemesi: ownPays'e yazılır, ortak ödemelere dokunmaz", async () => {
-  const a = await homeApp({ items: { h1: TV, c1: NEV } });
-  assert.equal(a.ctx.hmOwnDue("2026-12", "p2"), 1000);
-  assert.equal(a.ctx.hmOwnDue("2026-12", "p1"), 0);
-  assert.equal(a.ctx.hmOwnState("2026-12", "p2"), "none");
-  a.ctx.hmPayOwn("2026-12", "p2");
-  await a.settle();
-  const h = serverHome(a);
-  assert.equal(h.ownPays["2026-12"].p2.amt, 1000);
-  assert.equal(h.pays, undefined);
-  assert.equal(a.ctx.hmOwnState("2026-12", "p2"), "paid");
-  const c1 = a.ctx.hmItems().find(x => x.id === "c1");
-  assert.equal(a.ctx.hmItemPaidCount(c1), 1);
-  assert.equal(a.ctx.hmTotals().own.p2.remaining, 2000);
-  assert.match(a.text("toast"), /Buket.*çeyiz/);
+test("çeyiz taksiti takip edilmez: kalan taksit yok, şeritte çeyiz ayı yok", async () => {
+  const a = await homeApp({ items: { h1: TV, c1: NEV, c2: OLD } });
+  assert.equal(a.ctx.hmTotals().own.p2.remaining, 0);
+  assert.deepEqual(clone(a.ctx.hmPayMonths()), ["2026-12", "2027-01"]);
+  a.ctx.openHome();
+  const total = strip(a.html("hmTotal"));
+  assert.match(total, /Buket'in çeyizi/);
+  assert.match(total, /9\.000/);
+  assert.doesNotMatch(total, /kalan taksit 9/, "çeyizde kalan taksit yazmaz");
+  assert.doesNotMatch(a.html("hmStrip"), /data-m="2026-08"|data-m="2027-02"/);
+  assert.doesNotMatch(a.html("hmStrip"), /👰/);
 });
 
-test("çeyiz taksidi geri alınabilir (onaylı)", async () => {
-  const a = await homeApp({ items: { c1: NEV }, ownPays: { "2026-12": { p2: { ts: 1, amt: 1000 } } } });
-  a.ctx.hmUnpayOwn("2026-12", "p2");
-  await a.settle();
-  assert.match(a.confirms[a.confirms.length - 1], /çeyiz/i);
-  assert.equal((serverHome(a).ownPays || {})["2026-12"], undefined);
-});
-
-test("yalnız çeyiz taksidi olan ay şeritte yeşil görünmez; ödenince yeşil olur", async () => {
+test("ay kartında çeyiz satırı ve çeyiz Ödedim düğmesi yok", async () => {
   const a = await homeApp({ items: { h1: TV, c1: NEV } });
   a.ctx.openHome();
-  const feb = () => (a.html("hmStrip").match(/<button class="mo ([^"]*)" data-m="2027-02"/) || [])[1];
-  assert.ok(feb(), "Şubat şeritte olmalı");
-  assert.doesNotMatch(feb(), /\bpaid\b/);
-  a.ctx.hmPayOwn("2027-02", "p2");
-  await a.settle();
-  assert.match(feb(), /\bpaid\b/);
-});
-
-test("ay kartı: çeyiz satırı yalnız Buket'in kutusunda, ayrı Ödedim düğmesiyle", async () => {
-  const a = await homeApp({ items: { h1: TV, c1: NEV } });
-  a.ctx.openHome();
-  a.ctx.hmPick("2026-12");
-  const h = a.html("hmPeople");
-  const p2 = h.slice(h.indexOf('data-p="p2"'), h.indexOf('data-p="p1"') > h.indexOf('data-p="p2"') ? h.indexOf('data-p="p1"') : undefined);
-  assert.match(p2, /Çeyiz taksidi/);
-  assert.match(p2, /hmPayOwn\('2026-12','p2'\)/);
-  const p1 = h.slice(h.indexOf('data-p="p1"'));
-  assert.doesNotMatch(p1.split('data-p="p2"')[0], /Çeyiz/);
-});
-
-test("ortak taksit olmayan ayda yalnız Buket'in kutusu görünür", async () => {
-  const a = await homeApp({ items: { h1: TV, c1: NEV } });
-  a.ctx.openHome();
-  a.ctx.hmPick("2027-02");
-  const h = a.html("hmPeople");
-  assert.doesNotMatch(h, /Bu ay taksit yok/);
-  assert.match(h, /data-p="p2"/);
-  assert.doesNotMatch(h, /data-p="p1"/);
-  assert.match(strip(h), /1\.000/);
-});
-
-test("çeyiz bitince kutlanır: tüm aylarını Buket ödeyince; sahnede 'birlikte' yerine Buket", async () => {
-  const two = Object.assign({}, NEV, { inst: 2, price: 2000 });
-  const a = await homeApp({ items: { c1: two }, ownPays: { "2027-01": { p2: { ts: 5, amt: 1000 } } } });
-  a.ctx.hmPayOwn("2026-12", "p2");
-  await a.settle();
-  assert.ok(serverHome(a).items.c1.done, "damga yazılmalı");
-  assert.ok(a.el("hmParty").classList.contains("open"));
-  for(const k of ["sahne", "perde", "yolculuk", "gece"]){
-    a.ctx.hmCeleClose();
-    a.ctx.hmCeleShow("c1", k);
-    const s = strip(a.html("hmParty"));
-    assert.doesNotMatch(s, /birlikte/i, k);
-    assert.match(s, /Buket/, k);
+  for(const m of ["2026-12", "2027-01"]){
+    a.ctx.hmPick(m);
+    const h = a.html("hmPeople");
+    assert.doesNotMatch(h, /Çeyiz taksidi|hmPayOwn/, m);
+    assert.match(h, /data-p="p2"/);
+    assert.match(h, /data-p="p1"/);
   }
-  a.ctx.hmCeleClose();
+});
+
+test("yalnız çeyiz varsa ay kartı hiç çıkmaz", async () => {
+  const a = await homeApp({ items: { c1: NEV } });
+  a.ctx.openHome();
+  assert.equal(a.el("hmPayCard").style.display, "none");
+});
+
+test("çeyiz bitiş sırasında görünmez ve kutlama tetiklemez", async () => {
+  const a = await homeApp({ items: { h1: TV, c1: NEV } });
+  a.ctx.openHome();
+  assert.doesNotMatch(strip(a.html("hmFinish")), /Nevresim/);
+  assert.equal(a.ctx.hmIsDone(a.ctx.hmItems().find(x => x.id === "c1")), false);
+  assert.ok(!a.el("hmParty").classList.contains("open"));
+});
+
+test("listede çeyiz etiketi; taksit ilerlemesi yerine yalnız taksit sayısı", async () => {
+  const a = await homeApp({ items: { h1: TV, c1: NEV } });
+  const sub = a.ctx.hmItemSub(a.ctx.hmItems().find(x => x.id === "c1"));
+  assert.match(sub, /👰 çeyiz/);
+  assert.match(sub, /3 taksit/);
+  assert.doesNotMatch(sub, /0\/3/);
+  const as = a.ctx.hmAfterShare();
+  assert.equal(as.month, "2027-02");
+  assert.equal(as.from, 500);
+  assert.equal(as.to, 0);
+});
+
+test("eski çeyiz ödeme kayıtları (ownPays) görmezden gelinir, silinmez", async () => {
+  const own = { "2026-12": { p2: { ts: 1, amt: 1000 } } };
+  const a = await homeApp({ items: { h1: TV, c1: NEV }, ownPays: own });
+  a.ctx.openHome();
+  assert.doesNotMatch(strip(a.html("hmTotal")), /kalan taksit/);
+  await a.settle();
+  assert.deepEqual(serverHome(a).ownPays, own);
 });
 
 test("ürün formu: çeyiz seçilince owner yazılır ve hesap 'Buket öder' der; ortağa dönünce owner silinir", async () => {
@@ -139,24 +126,11 @@ test("kumbaradan alınan üründe çeyiz seçeneği yok", async () => {
   assert.equal(a.el("iOwnerRow").style.display, "none");
 });
 
-test("listede ve bitiş sırasında çeyiz etiketi; sonraki aylık pay ortak üründen", async () => {
-  const a = await homeApp({ items: { h1: TV, c1: NEV } });
-  const c1 = a.ctx.hmItems().find(x => x.id === "c1");
-  assert.match(a.ctx.hmItemSub(c1), /👰 çeyiz/);
-  a.ctx.openHome();
-  assert.match(strip(a.html("hmFinish")), /Nevresim/);
-  assert.match(a.html("hmFinish"), /👰/);
-  const as = a.ctx.hmAfterShare();
-  assert.equal(as.month, "2027-02");
-  assert.equal(as.from, 500);
-  assert.equal(as.to, 0);
-});
-
 test("toplam kartında çeyiz ayrı kutuda; çeyiz yoksa kutu yok", async () => {
   let a = await homeApp({ items: { h1: TV, c1: NEV } });
   a.ctx.openHome();
   assert.match(strip(a.html("hmTotal")), /Buket'in çeyizi/);
-  assert.match(strip(a.html("hmTotal")), /2\.000/);
+  assert.match(strip(a.html("hmTotal")), /3\.000/);
   a = await homeApp({ items: { h1: TV } });
   a.ctx.openHome();
   assert.doesNotMatch(strip(a.html("hmTotal")), /çeyiz/);
