@@ -514,6 +514,18 @@ html[data-theme=nisan] .hmtop{background:linear-gradient(150deg,#8f3b5e 0%,#b454
 .hmbp{border-radius:16px; padding:12px 10px; text-align:center; background:var(--teal-light); color:var(--ink);}
 html[data-theme=gece] .hmbp{background:#16243a;}
 .hmbp.paid{background:var(--okbg);}
+.hmbp.solo{grid-column:1/-1;}
+.hmbp .h.ow{color:var(--p2c);}
+.hmown{display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 8px; margin-top:10px; padding-top:9px;
+  border-top:1px dashed var(--line); text-align:left;}
+.hmown small{grid-column:1/-1; font-size:11px; font-weight:800; color:var(--p2c);}
+.hmown b{font-size:14.5px; font-weight:850; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.hmbp .hmown button{width:auto; padding:8px 11px; font-size:12px; background:var(--p2c);}
+.hmbp .hmown.paid button{background:var(--ok);}
+.hmtg .ow{grid-column:1/-1; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
+.hmtg .ow small{display:inline; font-size:11.5px;}
+.hmtg .ow i{margin-left:auto; font-style:normal; font-size:11px; opacity:.85;}
+.hmtag.ow{background:var(--p2c); color:#fff;}
 .hmbp.half{background:var(--hmdue);}
 .hmbp .n{font-size:12.5px; font-weight:700;}
 .hmbp .a{font-size:18px; font-weight:850; margin:3px 0 8px; font-variant-numeric:tabular-nums;}
@@ -1053,6 +1065,7 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
 <div class="sheet" id="sheet-item">
   <h3 id="iTitle">Ürün ekle 🏠</h3>
   <div class="seg" id="iStatus"></div>
+  <div id="iOwnerRow"><label>Kim ödüyor?</label><div class="seg" id="iOwner"></div></div>
   <label>Ürün</label>
   <input type="text" id="iName" placeholder="Örn: Televizyon 65&quot;" maxlength="60">
   <label>Oda</label>
@@ -2451,6 +2464,7 @@ function hmItems0(){
       price:it.price, inst:inst, firstMonth:fm, jarId: it.jarId || null, jarCover: Math.max(0, hmNum(it.jarCover)),
       note: it.note ? String(it.note) : "", ts:hmNum(it.ts), boughtTs:hmNum(it.boughtTs),
       files: Object.keys(it.files && typeof it.files === "object" ? it.files : {}),
+      owner: it.owner === "p1" || it.owner === "p2" ? it.owner : null,
       done: it.done && typeof it.done === "object" && HM_KINDS.indexOf(it.done.kind) > -1 ? { ts: hmNum(it.done.ts), kind: it.done.kind } : null });
   }
   out.sort(function(a, b){ return a.ts - b.ts; });
@@ -2471,15 +2485,51 @@ function hmDue(m){
   if(P){
     if(!P.due){
       P.due = {};
-      hmItems().forEach(function(it){ var v = hmMonthly(it); hmItemMonths(it).forEach(function(x){ P.due[x] = (P.due[x] || 0) + v; }); });
+      hmItems().forEach(function(it){ if(it.owner) return; var v = hmMonthly(it); hmItemMonths(it).forEach(function(x){ P.due[x] = (P.due[x] || 0) + v; }); });
     }
     return P.due[m] || 0;
   }
   var s = 0;
-  hmItems().forEach(function(it){ if(hmItemMonths(it).indexOf(m) > -1) s += hmMonthly(it); });
+  hmItems().forEach(function(it){ if(!it.owner && hmItemMonths(it).indexOf(m) > -1) s += hmMonthly(it); });
   return s;
 }
 function hmShare(m){ return hmDue(m) / 2; }
+/* ---------------- Yuvamız: kişinin kendi (bölünmeyen) taksiti — çeyiz ---------------- */
+function hmOwnDue(m, p){
+  var s = 0;
+  hmItems().forEach(function(it){ if(it.owner === p && hmItemMonths(it).indexOf(m) > -1) s += hmMonthly(it); });
+  return s;
+}
+function hmOwnPaid(m, p){
+  var r = ((hmData().ownPays || {})[m] || {})[p];
+  return r && typeof r === "object" ? hmNum(r.amt) : 0;
+}
+function hmOwnState(m, p){
+  var d = hmOwnDue(m, p), pd = hmOwnPaid(m, p);
+  if(d > 0 && pd >= d - 0.01) return "paid";
+  return pd > 0 ? "half" : "none";
+}
+function hmOwnMonths(p){
+  var set = {};
+  hmItems().forEach(function(it){ if(it.owner && (!p || it.owner === p)) hmItemMonths(it).forEach(function(m){ set[m] = 1; }); });
+  return Object.keys(set).sort();
+}
+// ay kartı ve şerit: ortak aylar + kendi taksidi olan aylar
+function hmPayMonths(){
+  var set = {};
+  hmMonths().concat(hmOwnMonths()).forEach(function(m){ set[m] = 1; });
+  return Object.keys(set).sort();
+}
+// şeritte ayın rengi: ortak taksit varsa ortak durum; yalnız kendi taksidi varsa onun durumu (boş ay "ödendi" sayılmaz)
+function hmStripState(m){
+  if(hmDue(m) > 0) return hmMState(m);
+  var st = ["p1", "p2"].filter(function(p){ return hmOwnDue(m, p) > 0; }).map(function(p){ return hmOwnState(m, p); });
+  if(st.length && st.every(function(x){ return x === "paid"; })) return "paid";
+  if(st.some(function(x){ return x !== "none"; })) return "half";
+  var cur = hmMonth(Date.now());
+  return m < cur ? "late" : (m === cur ? "now" : "future");
+}
+function hmOwnLabel(p){ return p === "p2" ? "👰 Çeyiz taksidi" : "🤵 Kendi taksidi"; }
 function hmPaid(m, p){
   var ps = hmData().pays || {}, r = ps[m] && ps[m][p];
   return r && typeof r === "object" ? hmNum(r.amt) : 0;
@@ -2498,23 +2548,31 @@ function hmMState(m){
 }
 function hmMonths(){
   var set = {};
-  hmItems().forEach(function(it){ hmItemMonths(it).forEach(function(m){ set[m] = 1; }); });
+  hmItems().forEach(function(it){ if(!it.owner) hmItemMonths(it).forEach(function(m){ set[m] = 1; }); });
   return Object.keys(set).sort();
 }
 function hmTotals(){
   var items = hmItems(), spent = 0, todo = 0, due = 0, paid = 0, months = hmMonths();
-  items.forEach(function(it){ if(it.status === "bought") spent += it.price; else todo += it.price; });
+  var own = { p1: { spent:0, todo:0, remaining:0 }, p2: { spent:0, todo:0, remaining:0 } };
+  items.forEach(function(it){
+    var o = it.owner ? own[it.owner] : null;
+    if(o){ if(it.status === "bought") o.spent += it.price; else o.todo += it.price; return; }
+    if(it.status === "bought") spent += it.price; else todo += it.price;
+  });
+  ["p1", "p2"].forEach(function(p){
+    hmOwnMonths(p).forEach(function(m){ own[p].remaining += Math.max(0, hmOwnDue(m, p) - hmOwnPaid(m, p)); });
+  });
   months.forEach(function(m){
     var sh = hmShare(m);
     due += sh * 2;
     paid += Math.min(hmPaid(m, "p1"), sh) + Math.min(hmPaid(m, "p2"), sh);
   });
   var remaining = Math.max(0, due - paid);
-  return { spent:spent, todo:todo, remaining:remaining, paidPct: due > 0 ? 1 - remaining / due : 1,
+  return { spent:spent, todo:todo, remaining:remaining, own:own, paidPct: due > 0 ? 1 - remaining / due : 1,
     lastMonth: months.length ? months[months.length - 1] : null };
 }
 function hmItemPaidCount(it){
-  return hmItemMonths(it).filter(function(m){ return hmMState(m) === "paid"; }).length;
+  return hmItemMonths(it).filter(function(m){ return it.owner ? hmOwnState(m, it.owner) === "paid" : hmMState(m) === "paid"; }).length;
 }
 /* ---------------- Yuvamız: biten ürünler (son taksit kutlaması sırası) ---------------- */
 function hmIsDone(it){
@@ -2581,7 +2639,7 @@ function hmFinish(){
     var ms = hmItemMonths(it);
     if(it.inst < 2 || !ms.length) return;
     var end = ms[ms.length - 1];
-    if(hmMState(end) === "paid") return;
+    if(it.owner ? hmOwnState(end, it.owner) === "paid" : hmMState(end) === "paid") return;
     var pc = hmItemPaidCount(it), left = it.inst - pc;
     out.push({ item:it, end:end, left:left, leftAmt: left * hmMonthly(it), pct: pc / it.inst });
   });
@@ -2589,7 +2647,7 @@ function hmFinish(){
   return out;
 }
 function hmAfterShare(){
-  var f = hmFinish();
+  var f = hmFinish().filter(function(x){ return !x.item.owner; });   // aylık pay yalnız ortak ürünlerden düşer
   if(!f.length) return null;
   var m = hmAddM(f[0].end, 1);
   return { month:m, from: hmShare(f[0].end), to: hmShare(m) };
@@ -2606,8 +2664,8 @@ function hmRoomOf(id){
 }
 function hmMonthsBetween(a, b){ return (+b.slice(0,4) - +a.slice(0,4)) * 12 + (+b.slice(5,7) - +a.slice(5,7)); }
 function hmDefMonth(){
-  var ms = hmMonths();
-  for(var i = 0; i < ms.length; i++) if(hmMState(ms[i]) !== "paid") return ms[i];
+  var ms = hmPayMonths();
+  for(var i = 0; i < ms.length; i++) if(hmStripState(ms[i]) !== "paid") return ms[i];
   return ms.length ? ms[ms.length - 1] : hmMonth(Date.now());
 }
 function openHome(){
@@ -2636,8 +2694,9 @@ function renderHome0(){
     return;
   }
   hmTotalCard(t, months);
-  hmShow("hmPayCard", months.length > 0);
-  if(months.length) hmPayCard(months);
+  var pm = hmPayMonths();
+  hmShow("hmPayCard", pm.length > 0);
+  if(pm.length) hmPayCard(pm);
   hmFinishCard(t);
   hmJarsStrip();
   hmRoomsList(items);
@@ -2649,30 +2708,46 @@ function hmTotalCard(t, months){
     '<div class="v">' + fmt(t.spent) + '</div><div class="hmtg">' +
     '<div><small>Kalan taksit</small><b>' + hmN(t.remaining) + '</b></div>' +
     hmJarTotalBox() +
-    '<div><small>Alınacaklar</small><b>~' + hmN(t.todo) + '</b></div></div>' +
+    '<div><small>Alınacaklar</small><b>~' + hmN(t.todo) + '</b></div>' + hmOwnBoxes(t) + '</div>' +
     (months.length ? '<div class="hmpbar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="foot">Ödenen taksit: %' + pct + ' · son taksit ' + hmMonthName(t.lastMonth) + '</div>'
       : '<div class="foot">Taksit yok 🎈</div>') + '</div>';
 }
 
+function hmOwnBoxes(t){
+  return HM_WHO.map(function(w){
+    var o = t.own && t.own[w.p]; if(!o || !(o.spent + o.todo > 0)) return "";
+    return '<div class="ow"><small>' + (w.p === "p2" ? "👰 " + escapeHtml(w.name) + "'in çeyizi" : "🤵 " + escapeHtml(w.name) + "'in") + '</small><b>' + hmN(o.spent) + '</b>' +
+      (o.remaining > 0.005 ? '<i>kalan taksit ' + hmN(o.remaining) + '</i>' : '') + '</div>';
+  }).join("");
+}
 function hmPayCard(months){
   if(!hm.month || months.indexOf(hm.month) < 0) hm.month = hmDefMonth();
   var sel = hm.month, max = 0;
-  months.forEach(function(m){ max = Math.max(max, hmShare(m)); });
+  function bar(m){ var sh = hmShare(m); return sh > 0 ? sh : hmOwnDue(m, "p1") + hmOwnDue(m, "p2"); }
+  months.forEach(function(m){ max = Math.max(max, bar(m)); });
   var shortM = new Intl.DateTimeFormat("tr-TR", {month:"short"});
   gid("hmStrip").innerHTML = months.map(function(m, i){
-    var sh = hmShare(m), st = hmMState(m);
+    var sh = bar(m), st = hmStripState(m), ownOnly = !(hmShare(m) > 0);
     var mn = shortM.format(new Date(+m.slice(0,4), +m.slice(5,7) - 1, 15));
     var yr = (i === 0 || m.slice(5) === "01") ? '<small>' + m.slice(2,4) + '</small>' : '';
     return '<button class="mo ' + st + (m === hm.goldM && st === "paid" ? ' gold pop' : '') + (m === sel ? ' sel' : '') + '" data-m="' + m + '" onclick="hmPick(\'' + m + '\')">' +
       '<span class="m">' + escapeHtml(mn) + yr + '</span><span class="b"><i style="height:' +
-      Math.max(4, Math.round(sh / (max || 1) * 46)) + 'px"></i></span><span class="v">' + fmtS(sh).replace(".", ",") + '</span></button>';
+      Math.max(4, Math.round(sh / (max || 1) * 46)) + 'px"></i></span><span class="v">' + (ownOnly ? "👰" : "") + fmtS(sh).replace(".", ",") + '</span></button>';
   }).join("");
   gid("hmSelName").textContent = hmMonthName(sel);
   var share = hmShare(sel);
-  if(!(share > 0)){ gid("hmPeople").innerHTML = '<div class="hmnone">Bu ay taksit yok 🎈</div>'; return; }
-  gid("hmPeople").innerHTML = HM_WHO.map(function(w){
-    var st = hmPState(sel, w.p), pd = hmPaid(sel, w.p), arg = "'" + sel + "','" + w.p + "'";
+  var who = HM_WHO.filter(function(w){ return share > 0 || hmOwnDue(sel, w.p) > 0; });
+  if(!who.length){ gid("hmPeople").innerHTML = '<div class="hmnone">Bu ay taksit yok 🎈</div>'; return; }
+  gid("hmPeople").innerHTML = who.map(function(w){
+    var arg = "'" + sel + "','" + w.p + "'", od = hmOwnDue(sel, w.p), ost = hmOwnState(sel, w.p);
+    var ownBtn = ost === "paid" ? '<button onclick="hmUnpayOwn(' + arg + ')">✓ Ödendi</button>' : '<button onclick="hmPayOwn(' + arg + ')">Ödedim 💕</button>';
+    if(!(share > 0)){
+      return '<div class="hmbp solo ' + ost + '" data-p="' + w.p + '"><div class="n">' + w.emoji + ' ' + escapeHtml(w.name) + '</div>' +
+        '<div class="a">' + fmt(od) + '</div><div class="h ow">' + hmOwnLabel(w.p) + ' · bölünmez</div>' + ownBtn + '</div>';
+    }
+    var own = od > 0 ? '<div class="hmown ' + ost + '"><small>' + hmOwnLabel(w.p) + ' · bölünmez</small><b>' + fmt(od) + '</b>' + ownBtn + '</div>' : '';
+    var st = hmPState(sel, w.p), pd = hmPaid(sel, w.p);
     var btn, extra = "";
     if(st === "paid"){
       var r = ((hmData().pays || {})[sel] || {})[w.p] || {};
@@ -2682,7 +2757,7 @@ function hmPayCard(months){
       btn = '<button onclick="hmPay(' + arg + ')">Ödedim 🎉</button>';
     }
     return '<div class="hmbp ' + st + '" data-p="' + w.p + '"><div class="n">' + w.emoji + ' ' + escapeHtml(w.name) + '</div>' +
-      '<div class="a">' + fmt(share) + '</div>' + extra + btn + '</div>';
+      '<div class="a">' + fmt(share) + '</div>' + extra + btn + own + '</div>';
   }).join("");
 }
 
@@ -2694,7 +2769,7 @@ function hmFinishCard(t){
   var rows = f.map(function(x, i){
     var it = x.item;
     return '<div class="x' + (i === 0 ? ' first' : '') + '"><div class="dot">' + (i + 1) + '</div>' +
-      '<div class="hh"><b>' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + '</b><span>' + hmMonthName(x.end) + '</span></div>' +
+      '<div class="hh"><b>' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + (it.owner ? ' <span class="hmtag ow">' + (it.owner === "p2" ? "👰 çeyiz" : "🤵 kendi") + '</span>' : '') + '</b><span>' + hmMonthName(x.end) + '</span></div>' +
       '<div class="mut">' + x.left + ' taksit kaldı · ' + fmt(x.leftAmt) + '</div>' +
       '<div class="hmmini"><i style="width:' + Math.round(x.pct * 100) + '%"></i></div>' +
       (i === 0 && as ? '<div class="after">↓ sonrası aylık pay ' + hmN(as.from) + ' → ' + hmN(as.to) + ' TL</div>' : '') + '</div>';
@@ -2707,6 +2782,7 @@ function hmFinishCard(t){
 
 function hmItemSub(it){
   var p = [];
+  if(it.owner) p.push(it.owner === "p2" ? "👰 çeyiz" : "🤵 kendi");
   if(it.status === "bought"){
     if(it.jarId) p.push("🫙 kumbaradan");
     if(hmMonthly(it) > 0) p.push(it.inst > 1 ? hmItemPaidCount(it) + "/" + it.inst + " taksit" : "peşin");
@@ -2821,6 +2897,18 @@ function hmPayFx(m, p, both){
     setTimeout(function(){ if(lay.parentNode) lay.parentNode.removeChild(lay); }, 2000);
   }catch(e){}
 }
+function hmPayOwn(m, p){
+  var d = hmOwnDue(m, p); if(!(d > 0)) return;
+  hm.tap = true;   // dokunuşun içinde: bununla biten çeyizin kutlaması sesli başlayabilir
+  try{ op("home/ownPays/" + m + "/" + p, { ts: Date.now(), amt: d }); } finally{ hm.tap = false; }
+  hmPayFx(m, p, false);
+  var w = hmWho(p);
+  showToast(w.emoji + " " + w.name + (p === "p2" ? " çeyiz" : " kendi") + " taksidini ödedi 💕");
+}
+function hmUnpayOwn(m, p){
+  if(!confirm(hmMonthName(m) + " için " + hmWho(p).name + " " + (p === "p2" ? "çeyiz" : "kendi") + " taksidi ödemesi geri alınsın mı?")) return;
+  op("home/ownPays/" + m + "/" + p, null);
+}
 function closeHmCele(){ var c = gid("hmCele"); if(c) c.classList.remove("open"); }
 function hmUnpay(m, p){
   if(!confirm(hmMonthName(m) + " için " + hmWho(p).name + " ödemesi geri alınsın mı?")) return;
@@ -2837,7 +2925,8 @@ function openItem(id, opts){
   if(raw) hmItems().forEach(function(x){ if(x.id === id) it = x; });
   var cur = hmMonth(Date.now());
   hm.edit = { id: raw ? id : null, status: opts.bought ? "bought" : (it ? it.status : "bought"),
-    room: it ? it.room : (hm.room !== "all" ? hm.room : "salon"), jar: opts.jar || null, pending: [] };
+    room: it ? it.room : (hm.room !== "all" ? hm.room : "salon"), jar: opts.jar || null, pending: [],
+    owner: it ? it.owner : null };
   gid("iTitle").textContent = raw ? "Ürünü düzenle ✏️" : "Ürün ekle 🏠";
   gid("iName").value = it ? it.name : (opts.name || "");
   gid("iPrice").value = it ? hmPriceStr(it.price) : (opts.price ? hmPriceStr(opts.price) : "");
@@ -2870,8 +2959,16 @@ function hmItemForm(){
   gid("iBoughtOnly").style.display = b ? "" : "none";
   gid("iInstBox").style.display = b ? "" : "none";
   gid("iPriceLbl").textContent = b ? "Fiyat (TL)" : "Tahmini fiyat (TL)";
+  // kumbara ortak paradır: kumbaradan alınan / kumbaraya bağlı ürün çeyiz olamaz
+  var raw = e.id ? hmRaw(e.id) : null, jar = !!(e.jar || (raw && raw.jarId));
+  if(jar) e.owner = null;
+  gid("iOwnerRow").style.display = jar ? "none" : "";
+  gid("iOwner").innerHTML =
+    '<button class="' + (!e.owner ? "sel" : "") + '" onclick="hmSetOwner(null)">🏠 Ortak · yarı yarıya</button>' +
+    '<button class="' + (e.owner === "p2" ? "sel" : "") + '" onclick="hmSetOwner(\'p2\')">👰 ' + escapeHtml(P2) + '\'in çeyizi</button>';
   itemCalc();
 }
+function hmSetOwner(o){ if(hm.edit){ hm.edit.owner = o === "p1" || o === "p2" ? o : null; hmItemForm(); } }
 function hmSetStatus(s){ if(hm.edit){ hm.edit.status = s; hmItemForm(); } }
 function hmSetRoom(r){ if(hm.edit){ hm.edit.room = r; hmItemForm(); } }
 function hmAddRoom(){
@@ -2891,7 +2988,11 @@ function itemCalc(){
   var inst = Math.max(1, parseInt(gid("iInst").value, 10) || 1), m = gid("iMonth").value || hmMonth(Date.now());
   var T = price - cover, mo = T / inst, out = "";
   if(cover > 0) out += "🫙 Kumbaradan <b>" + fmt(cover) + "</b>" + (T > 0 ? "<br>" : "");
-  if(T > 0){
+  if(T > 0 && e.owner){
+    var ow = hmWho(e.owner);
+    out += (inst > 1 ? "💳 Aylık <b>" + fmt(mo) + "</b>" : "💳 Peşin <b>" + fmt(T) + "</b>") + "<br>" + ow.emoji + " " + escapeHtml(ow.name) + " öder · bölünmez" +
+      (inst > 1 ? '<br><span class="hmmut">Son taksit: ' + hmMonthName(hmAddM(m, inst - 1)) + '</span>' : "");
+  } else if(T > 0){
     out += inst > 1 ? "💳 Aylık <b>" + fmt(mo) + "</b><br>👰 " + P2 + " + 🤵 " + P1 + ": kişi başı ayda <b>" + fmt(mo / 2) + "</b>" +
       '<br><span class="hmmut">Son taksit: ' + hmMonthName(hmAddM(m, inst - 1)) + '</span>'
       : "💳 Peşin · kişi başı <b>" + fmt(T / 2) + "</b> · " + hmMonthName(m);
@@ -2918,6 +3019,7 @@ function saveItem(){
   ["files","jarId","jarCover","done"].forEach(function(k){ if(old[k] !== undefined && old[k] !== null) rec[k] = old[k]; });
   if(!rec.note) delete rec.note;
   if(typeof hmBeforeSave === "function") hmBeforeSave(id, rec, old, e);
+  if(e.owner && !rec.jarId) rec.owner = e.owner;
   op("home/items/" + id, rec);
   if(typeof hmAfterSave === "function") hmAfterSave(id, rec, e);
   closeSheets();
@@ -3700,7 +3802,7 @@ function openJarNew(id){
   gid("jGoal").value = j && j.goal ? hmPriceStr(j.goal) : "";
   var opts = '<option value="">Bağlama</option>';
   hmItems().forEach(function(it){
-    if(it.status === "todo" || (j && j.itemId === it.id))
+    if((it.status === "todo" && !it.owner) || (j && j.itemId === it.id))
       opts += '<option value="' + it.id + '">' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + ' · ~' + hmN(it.price) + '</option>';
   });
   gid("jItem").innerHTML = opts;
@@ -4906,6 +5008,8 @@ function hpBase(kind, deco, stage, over){
     '<div class="hp-stage" id="hpStage">' + stage + '</div><canvas class="hp-fx" id="hpCv"></canvas>' + (over || '') +
     '<div class="hp-flash" id="hpFlash"></div><button class="hp-close" id="hpClose" onclick="hmCeleClose()">Harika! 💛</button></div>';
 }
+// çeyiz / kendi ürünü: emeğin sahibini an
+function hpOwnTxt(it){ if(!it.owner) return ""; var w = hmWho(it.owner); return ' · ' + escapeHtml(w.name) + (it.owner === "p2" ? "'in emeği " : " ödedi ") + w.emoji; }
 function hpItemH(it){ return '<div class="hp-item" id="hpItem">' + hmRoomOf(it.room).emoji + '</div>'; }
 function hpTtlH(html, it, extra){ return '<div class="hp-ttl" id="hpTtl" style="font-size:' + (hpTtlSize(it.name) + (extra || 0)) + 'px">' + html + '</div>'; }
 function hpCntH(sub){ return '<div class="hp-cnt" id="hpCnt"><span class="n" id="hpCntN">0 ₺</span>' + sub + '</div>'; }
@@ -4913,12 +5017,12 @@ function hpMonthShort(m){ return new Intl.DateTimeFormat("tr-TR", { month:"short
 var HP_SCENES = {
   sahne: function(it){
     return hpBase("sahne", '<div class="hp-spot l" id="hpSpotL"></div><div class="hp-spot r" id="hpSpotR"></div>',
-      hpItemH(it) + hpTtlH(escapeHtml(it.name) + ' artık<br>tamamen bizim!', it) + hpCntH(it.inst + ' taksit bitti'));
+      hpItemH(it) + hpTtlH(escapeHtml(it.name) + (it.owner ? ' artık<br>tamamen ödendi!' : ' artık<br>tamamen bizim!'), it) + hpCntH(it.inst + ' taksit bitti' + hpOwnTxt(it)));
   },
   perde: function(it){
     return hpBase("perde", '',
-      '<div class="hp-floor"></div><div class="hp-beam"></div>' + hpTtlH(escapeHtml(it.name) + ' artık<br>tamamen bizim', it, 1) +
-      hpItemH(it) + '<div class="hp-ped"></div>' + hpCntH(it.inst + ' taksit, birlikte'),
+      '<div class="hp-floor"></div><div class="hp-beam"></div>' + hpTtlH(escapeHtml(it.name) + (it.owner ? ' artık<br>tamamen ödendi' : ' artık<br>tamamen bizim'), it, 1) +
+      hpItemH(it) + '<div class="hp-ped"></div>' + hpCntH(it.owner ? it.inst + ' taksit' + hpOwnTxt(it) : it.inst + ' taksit, birlikte'),
       '<div class="hp-cur l"></div><div class="hp-cur r"></div><div class="hp-val"></div>');
   },
   yolculuk: function(it){
@@ -4932,8 +5036,8 @@ var HP_SCENES = {
       '<div class="hp-hd" id="hpHd">' + escapeHtml(it.name) + ': ' + ms.length + ' ay</div>' +
       '<div class="hp-grid' + (sm ? ' sm' : ms.length > 9 ? ' r4' : '') + '" id="hpGrid">' + cards + '</div>' +
       '<div class="hp-line" id="hpLine"><i id="hpLineI"></i></div>' + hpItemH(it) +
-      '<div class="hp-ttl" id="hpTtl" style="font-size:27px">' + ms.length + ' ay boyunca<br>birlikte ödediniz</div>' +
-      hpCntH(escapeHtml(it.name) + ' artık tamamen sizin 💛'));
+      '<div class="hp-ttl" id="hpTtl" style="font-size:27px">' + ms.length + ' ay boyunca<br>' + (it.owner ? escapeHtml(hmWho(it.owner).name) + ' ödedi ' + hmWho(it.owner).emoji : 'birlikte ödediniz') + '</div>' +
+      hpCntH(escapeHtml(it.name) + (it.owner ? ' artık tamamen ödendi 💛' : ' artık tamamen sizin 💛')));
   },
   gece: function(it){
     var st = "";
@@ -4944,7 +5048,7 @@ var HP_SCENES = {
       '<rect x="238" y="74" width="5" height="6"/><rect x="246" y="92" width="5" height="6"/><rect x="298" y="88" width="5" height="6"/></g>' +
       '<rect id="hpWin" x="161" y="62" width="12" height="14" rx="2" fill="#ffd77a"/></svg>';
     return hpBase("gece", '<div class="hp-stars">' + st + '</div>' + city,
-      hpTtlH(escapeHtml(it.name) + ' artık tamamen bizim', it, -4) + hpCntH(it.inst + ' taksit bitti'));
+      hpTtlH(escapeHtml(it.name) + (it.owner ? ' artık tamamen ödendi' : ' artık tamamen bizim'), it, -4) + hpCntH(it.inst + ' taksit bitti' + hpOwnTxt(it)));
   }
 };
 /* --- sahne akışları --- */
