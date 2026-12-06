@@ -51,6 +51,12 @@ header .sub{font-size:13px; opacity:.9; margin-top:2px;}
 .bar>div{height:100%; background:var(--teal); border-radius:6px; transition:width .3s;}
 .bar>div.warn{background:var(--amber);} .bar>div.over{background:var(--red);}
 .hint{font-size:13px; color:var(--muted);}
+.ablist{margin:4px 0 8px;}
+.abrow{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 2px; border-top:1px solid var(--line);}
+.abrow b{display:block; font-size:13.5px; color:var(--ink);}
+.abrow small{display:block; font-size:11.5px; color:var(--muted); margin-top:2px;}
+.abrow button{flex:none; width:auto; margin:0; padding:8px 11px; font-size:12px; border-radius:10px; border:1px solid var(--line);
+  background:var(--card); color:var(--ink); font-weight:700; cursor:pointer;}
 .balance-line{font-size:17px; font-weight:600; padding:6px 0;}
 .balance-ok{color:var(--teal);}
 html[data-theme=gece] .balance-ok{color:var(--teal-dark);}
@@ -316,11 +322,17 @@ html[data-theme=gece] .qchip b{color:var(--teal-dark);}
 .rwbody .rwemoji{display:inline-block; align-self:center; animation:rwzoom .7s cubic-bezier(.2,.8,.2,1) both, rwfloat 3.2s ease-in-out .8s infinite;}
 .rwbig{text-shadow:0 2px 18px rgba(0,0,0,.18);}
 .rwbig.pop{animation:rwpop .6s ease;}
+.rwmonths{display:flex; align-items:flex-end; gap:5px; height:190px; margin:18px 0 10px;}
+.rwmonths>div{flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:5px;}
+.rwmonths i{display:block; width:100%; border-radius:6px 6px 3px 3px; background:linear-gradient(180deg,#fff,rgba(255,255,255,.55));
+  transform-origin:bottom; animation:rwbar .9s cubic-bezier(.2,.8,.2,1) both;}
+.rwmonths small{font-size:10px; opacity:.85;}
+@keyframes rwbar{from{transform:scaleY(0);} to{transform:none;}}
 .rwprog{height:8px; border-radius:6px; background:rgba(255,255,255,.22); overflow:hidden; margin:6px auto 12px; width:80%;}
 .rwprog i{display:block; height:100%; border-radius:6px; background:#fff; transform-origin:left; animation:rwgrow 1.4s cubic-bezier(.2,.8,.2,1) .3s both;}
 @keyframes rwgrow{from{transform:scaleX(0);} to{transform:none;}}
 @media (prefers-reduced-motion: reduce){
-  .rw.open, .rwglow i, .rwbody>*, .rwbody .rwemoji, .rwbig.pop{animation:none !important;}
+  .rw.open, .rwglow i, .rwbody>*, .rwbody .rwemoji, .rwbig.pop, .rwmonths i, .rwprog i{animation:none !important;}
   .rwbars i.now b{animation:none; width:100%;} }
 .rwbody>*:nth-child(4){animation-delay:.21s}
 .rwbody>*:nth-child(5){animation-delay:.28s}
@@ -1000,6 +1012,7 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
 <div class="sheet" id="sheet-trips">
   <h3>📒 Defterlerim</h3>
   <div id="tripList"></div>
+  <button class="ghost" onclick="rwYear()">🎆 Yılın rewind'i</button>
   <button class="ghost" onclick="rwAll()">✨ Tüm zamanlar rewind'i</button>
   <div id="newTripForm" style="display:none">
     <label>Ne için?</label>
@@ -1036,6 +1049,8 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
   <button class="primary" onclick="saveSettings()">Kaydet</button>
   <button class="ghost" onclick="downloadBackup()">💾 Tüm veriyi yedekle (JSON indir)</button>
   <button class="ghost" onclick="document.getElementById('fRestore').click()">📥 Yedekten geri yükle</button>
+  <button class="ghost" onclick="abShow()">🕘 Otomatik yedekler (bu telefonda, son 7 gün)</button>
+  <div id="abList" class="ablist" style="display:none"></div>
   <input type="file" id="fRestore" accept="application/json,.json" style="display:none" onchange="restoreBackup(this.files[0]); this.value='';">
   <div class="hint" style="margin-top:6px">🧾 Fiş fotoğrafları yedeğe dahil değildir (internette ayrı saklanır).</div>
   <button class="ghost" onclick="hmDownloadFiles()">🧾 Fişleri indir (zip)</button>
@@ -1471,7 +1486,7 @@ function initSync(){
 
   var raw = lsGet("fbConfig", null);
   var cfg = (raw ? parseFbConfig(raw) : null) || BUILTIN_FB;
-  if(!cfg){ ensureTrip(); render(); updatePill(); return; }
+  if(!cfg){ ensureTrip(); render(); updatePill(); abSnap(); return; }
 
   try{
     if(!firebase.apps.length) firebase.initializeApp(cfg);
@@ -1495,6 +1510,7 @@ function initSync(){
         ensureTrip();
         render();
         updatePill();
+        abSnap();
       }, function(err){
         var pill = document.getElementById("syncPill");
         pill.className = "pill off"; pill.textContent = "⚠️ erişim hatası";
@@ -1730,6 +1746,73 @@ function opRoot(d){
     flushQueue();
   }
   render();
+}
+
+/* ---------------- Otomatik yedek (bu telefonda, son 7 gün; veri dışarı çıkmaz) ---------------- */
+var AB_MAX = 7;
+function abList(){
+  var a = lsGet("autoBk", []);
+  return Array.isArray(a) ? a.filter(function(x){ return x && x.data && typeof x.data === "object" && typeof x.day === "string"; }) : [];
+}
+function abSig(str){ var h = 5381; for(var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return str.length + ":" + h; }
+function abCounts(d){
+  var n = 0, tr = (d && d.trips) || {}, h = (d && d.home) || {};
+  for(var k in tr){ var t = tr[k]; if(t && t.expenses && typeof t.expenses === "object") n += Object.keys(t.expenses).length; }
+  return { n: n,
+    items: Object.keys(h.items && typeof h.items === "object" ? h.items : {}).length,
+    jars: Object.keys(h.jars && typeof h.jars === "object" ? h.jars : {}).length };
+}
+// yer yetmezse en eskileri düşürerek yazar; hiçbiri sığmazsa sessizce vazgeçer
+function abSave(list){
+  list = list.slice();
+  while(list.length){
+    try{ localStorage.setItem("autoBk", JSON.stringify(list)); return true; }catch(e){ list.pop(); }
+  }
+  try{ localStorage.removeItem("autoBk"); }catch(e){}
+  return false;
+}
+function abMake(pre){
+  var str = JSON.stringify(state.data || {}), c = abCounts(state.data);
+  return { day: dayKey(Date.now()), ts: Date.now(), sig: abSig(str), n: c.n, items: c.items, jars: c.jars, pre: !!pre, data: JSON.parse(str) };
+}
+function abSnap(){
+  try{
+    var s = abMake(false);
+    if(!(s.n + s.items + s.jars > 0)) return;
+    var list = abList();
+    if(list.some(function(x){ return x.day === s.day && !x.pre; })) return;
+    if(list.length && list[0].sig === s.sig) return;
+    list.unshift(s);
+    abSave(list.slice(0, AB_MAX));
+  }catch(e){}
+}
+function abDayName(day){
+  try{ return new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long" }).format(keyDate(day)); }catch(e){ return day; }
+}
+function abShow(){
+  var box = gid("abList"); if(!box) return;
+  var list = abList(), tf = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  box.style.display = "";
+  box.innerHTML = list.length ? list.map(function(s, i){
+    return '<div class="abrow"><div><b>' + (s.pre ? "↩️ " : "") + abDayName(s.day) + '</b><small>' +
+      s.n + ' masraf · ' + s.items + ' ürün' + (s.jars ? ' · ' + s.jars + ' kumbara' : '') + ' · ' + tf.format(new Date(s.ts)) +
+      (s.pre ? ' · dönüş öncesi' : '') + '</small></div><button onclick="abRestore(' + i + ')">Bu güne dön</button></div>';
+  }).join("") + '<div class="hint" style="margin-top:6px">Bu telefon her gün ilk açılışta kendiliğinden kopya alır; fişler dahil değildir.</div>'
+    : '<div class="hint">Henüz otomatik yedek yok. Uygulama her gün ilk açılışta kendiliğinden alır.</div>';
+}
+function abRestore(i){
+  var list = abList(), s = list[i]; if(!s) return;
+  if(!confirm("🕘 " + abDayName(s.day) + " hâline dönülsün mü?\n" + s.n + " masraf · " + s.items + " ürün\n\nİki telefonda da veriler o güne döner.")) return;
+  if(!confirm("Son onay: şu anki veriler bu kopyayla değiştirilecek.\nŞu anki hâl de otomatik yedeklere eklenir; istersen geri dönebilirsin.")) return;
+  var data = JSON.parse(JSON.stringify(s.data));
+  list.unshift(abMake(true));
+  abSave(list.slice(0, AB_MAX + 1));
+  state.calMonth = null;
+  opRoot(data);
+  ensureTrip();
+  render();
+  closeSheets();
+  showToast("✅ " + abDayName(s.day) + " hâline dönüldü");
 }
 
 function restoreBackup(file){
@@ -2104,7 +2187,9 @@ var RW_MOODS = {
   trip: { bpm: 92, kick: true, bell: [84, 91], chords: [
     { b: 36, n: [60, 64, 67, 72] }, { b: 43, n: [59, 62, 67, 71] }, { b: 45, n: [60, 64, 69, 72] }, { b: 41, n: [60, 65, 69, 72] } ] },
   love: { bpm: 74, kick: false, bell: [81, 88], chords: [
-    { b: 41, n: [60, 64, 65, 69] }, { b: 45, n: [60, 64, 67, 69] }, { b: 38, n: [57, 60, 62, 65] }, { b: 46, n: [58, 62, 65, 69] } ] }
+    { b: 41, n: [60, 64, 65, 69] }, { b: 45, n: [60, 64, 67, 69] }, { b: 38, n: [57, 60, 62, 65] }, { b: 46, n: [58, 62, 65, 69] } ] },
+  ny: { bpm: 104, kick: true, bell: [88, 95], chords: [
+    { b: 36, n: [64, 67, 72, 76] }, { b: 45, n: [64, 69, 72, 76] }, { b: 41, n: [65, 69, 72, 77] }, { b: 43, n: [62, 67, 71, 74] } ] }
 };
 
 function rwIsOpen(){ var e = gid("rw"); return !!(e && e.classList.contains("open")); }
@@ -4691,9 +4776,10 @@ function rwNisan(){ closeSheets(); rwOpen(rwNisanCards(), "love"); }
 
 /* ---------------- Yuvamız rewind'ı (salt okunur; övgüler yalnız kişinin kendi verisinden, kıyas yok) ---------------- */
 var RWH = ["#8a4b5f","#a0522d","#6b4f8a","#2f6f6a","#b07a2a","#b4547a","#c2627f","#3f6fa0","#5c2f4f"];
-function rwHomeOnTime(p){
+function rwHomeOnTime(p, y){
   var ps = hmData().pays || {}, o = { onTime: 0, early: 0, streak: 0 }, run = 0;
   hmMonths().forEach(function(m){
+    if(y && m.slice(0, 4) !== String(y)) return;
     var r = (ps[m] || {})[p];
     var ok = !!(r && typeof r === "object" && hmNum(r.ts) > 0 && hmPState(m, p) === "paid" && hmMonth(r.ts) <= m);
     if(ok){ o.onTime++; run++; if(+dayKey(r.ts).slice(8, 10) <= 5) o.early++; } else run = 0;
@@ -4803,6 +4889,137 @@ function rwHomeCards(){
     '<div class="rwsub">' + items.length + ' ürün · ' + rooms.length + ' oda' + (months.length ? ' · ' + months.length + ' ay taksit' : '') + '</div>' +
     '<div class="rwsub" style="margin-top:14px">Yuvamız her gün biraz daha bizim ✨</div>' });
   return cards;
+}
+/* ---------------- Yılın rewind'i (salt okunur; yalnız o yılın kayıtları; alkışlar simetrik ve kıyassız) ---------------- */
+var RWY = ["#1e1b4b","#7c2d12","#0f5f5c","#9d4d6a","#6b4f8a","#b4547a","#a16207","#1d4ed8","#be185d","#3f6fa0","#111827"];
+function rwYearOf(){ var d = new Date(Date.now()); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); }
+function rwYearData(y){
+  var t0 = new Date(y, 0, 1).getTime(), t1 = new Date(y + 1, 0, 1).getTime(), inY = function(t){ return t >= t0 && t < t1; };
+  var trips = state.data.trips || {}, exps = [], rows = [];
+  Object.keys(trips).forEach(function(id){
+    var tr = trips[id]; if(!tr || !tr.meta) return;
+    var s = 0, n = 0;
+    validItems(tr).forEach(function(e){ if(inY(e.ts)){ exps.push(e); s += e.amt; n++; } });
+    if(n) rows.push({ name: tr.meta.name || "Defter", emoji: typeInfo(tripType(tr)).emoji, total: s, n: n });
+  });
+  rows.sort(function(a, b){ return b.total - a.total; });
+  var items = hmItems().filter(function(it){ return inY(it.boughtTs || it.ts); });
+  var dep = [];
+  hmJars(true).forEach(function(j){ hmJarTx(j.id).forEach(function(x){ if(x.amt > 0 && inY(x.ts)) dep.push(x); }); });
+  var nd = evDateStr("nisan"), nisan = nd && +nd.slice(0, 4) === y ? nd : null;
+  return { y: y, inY: inY, exps: exps, rows: rows, items: items, dep: dep, nisan: nisan };
+}
+function rwYearPraise(w, D){
+  var p = w.p, f = [], o = rwHomeOnTime(p, D.y);
+  var n = D.exps.filter(function(e){ return e.payer === p; }).length;
+  var jn = D.dep.filter(function(x){ return x.who === p; }).length;
+  if(n) f.push("🧾 " + n + " masrafta elini taşın altına koydu");
+  if(D.nisan) f.push("💍 Bu yıl nişanlandı, hazırlığın her adımında vardı");
+  if(o.onTime) f.push("⏰ " + o.onTime + " ayın taksidini vaktinde ödedi");
+  if(jn) f.push("🫙 Kumbaraya " + jn + " kez umut attı");
+  if(D.items.some(function(it){ return it.owner === p; })) f.push(p === "p2" ? "👰 Çeyizini kendi emeğiyle kurdu" : "🤵 Kendi aldıklarını kendisi ödedi");
+  var W = p === "p2"
+    ? { title: "Yılın ışığı ✨", line: "Bu yılın en güzel anlarında senin gülüşün vardı 💐" }
+    : { title: "Yılın dayanağı 💪", line: "Bu yılın her zor anında senin omzun vardı 🤍" };
+  return '<div class="rwemoji">' + w.emoji + '</div>' +
+    '<div class="rwk">👏 ' + escapeHtml(w.name) + "'e alkış</div>" +
+    '<div class="rwmid">' + W.title + '</div>' +
+    (f.length ? '<div style="margin-top:12px">' + f.map(function(x){ return '<span class="rwbadge">' + x + '</span>'; }).join("") + '</div>' : '') +
+    '<div class="rwsub" style="margin-top:14px">' + W.line + '</div>';
+}
+function rwYearCards(y){
+  var D = rwYearData(y);
+  if(!D.exps.length && !D.items.length) return null;
+  var shared = D.items.filter(function(it){ return !it.owner && it.status === "bought"; }), hs = 0;
+  shared.forEach(function(it){ hs += it.price; });
+  var es = 0; D.exps.forEach(function(e){ es += e.amt; });
+  var cards = [], ny = y + 1;
+
+  cards.push({ bg: RWY[0], top: String(y), fx: "zoom", h:
+    '<div class="rwemoji">🎆</div><div class="rwk">' + y + ' rewind</div>' +
+    '<div class="rwmid">Bizim yılımız</div>' +
+    '<div class="rwsub">' + escapeHtml(P2) + ' <span class="hb">❤️</span> ' + escapeHtml(P1) + '<br>Bakalım ' + y + ' neler getirdi 👀</div>' +
+    '<div class="rwsub" style="margin-top:18px;opacity:.7">kendiliğinden akar · dokun: ileri/geri · basılı tut: dur</div>' });
+
+  cards.push({ bg: RWY[1], top: "Yılın toplamı", num: es + hs, h:
+    '<div class="rwk">' + y + ' boyunca birlikte</div><div class="rwbig" id="rwNum">' + fmt(0) + '</div>' +
+    '<div class="rwsub">' + (D.exps.length ? '📒 ' + D.rows.length + ' defter · ' + D.exps.length + ' masraf: ' + fmt(Math.round(es)) : '') +
+    (hs ? (D.exps.length ? '<br>' : '') + '🏠 Yuvamız: ' + fmt(Math.round(hs)) : '') + '</div>' });
+
+  if(D.rows.length){
+    cards.push({ bg: RWY[2], top: "Defterler", h:
+      '<div class="rwemoji">📒</div><div class="rwk">Bu yılın defterleri</div>' +
+      '<div style="margin-top:12px">' + D.rows.slice(0, 6).map(function(r){
+        return '<div class="rwrow"><span>' + r.emoji + ' ' + escapeHtml(r.name) + ' · ' + r.n + ' masraf</span><b>' + fmt(Math.round(r.total)) + '</b></div>';
+      }).join("") + '</div>' });
+  }
+
+  if(D.nisan){
+    var ago = dayNum(dayKey(Date.now())) - dayNum(D.nisan);
+    cards.push({ bg: RWY[3], top: "Nişan", fx: "blur", h:
+      '<div class="rwemoji"><span class="ring">💍</span></div><div class="rwk">Yılın en güzel günü</div>' +
+      '<div class="rwmid">' + fmtLong(D.nisan) + '</div>' +
+      '<div class="rwsub">' + (ago > 0 ? ago + ' gün önce' : ago === 0 ? 'bugün' : '') + ' "evet" dendi 💕</div>' });
+  }
+
+  if(D.items.length){
+    var rooms = {}; D.items.forEach(function(it){ rooms[it.room] = 1; });
+    cards.push({ bg: RWY[4], top: "Yuvamız", h:
+      '<div class="rwemoji">🏠</div><div class="rwk">Yuvamız bu yıl kurulmaya başladı</div>' +
+      '<div class="rwmid">' + D.items.length + ' ürün · ' + Object.keys(rooms).length + ' oda</div>' +
+      '<div style="margin-top:10px">' + D.items.filter(function(it){ return !it.owner; }).slice(0, 6).map(function(it){
+        return '<span class="rwchip">' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + '</span>'; }).join("") + '</div>' +
+      (D.dep.length ? '<div class="rwsub" style="margin-top:10px">🫙 kumbaraya ' + D.dep.length + ' kez para kondu</div>' : '') });
+  }
+
+  HM_WHO.forEach(function(w){
+    var mine = D.items.filter(function(it){ return it.owner === w.p; }); if(!mine.length) return;
+    var s = 0; mine.forEach(function(it){ s += it.price; });
+    cards.push({ bg: RWY[5], top: w.name + (w.p === "p2" ? "'in çeyizi" : "'in aldıkları"), h:
+      '<div class="rwemoji">' + w.emoji + '</div><div class="rwk">' + escapeHtml(w.name) + (w.p === "p2" ? "'in çeyizi" : "'in aldıkları") + '</div>' +
+      '<div class="rwbig" style="font-size:40px">' + fmt(Math.round(s)) + '</div>' +
+      '<div>' + mine.slice(0, 6).map(function(it){ return '<span class="rwchip">' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + '</span>'; }).join("") + '</div>' +
+      '<div class="rwsub" style="margin-top:10px">Kendi aldı, taksitlerini kendisi ödüyor 💪</div>' });
+  });
+
+  var byM = [0,0,0,0,0,0,0,0,0,0,0,0];
+  D.exps.forEach(function(e){ byM[new Date(e.ts).getMonth()] += e.amt; });
+  shared.forEach(function(it){ byM[new Date(it.boughtTs || it.ts).getMonth()] += it.price; });
+  var mname = function(i){ return new Intl.DateTimeFormat("tr-TR", { month: "short" }).format(new Date(y, i, 15)); };
+  if(D.exps.length){
+    var o = rwAgg(D.exps), bigM = 0;
+    byM.forEach(function(v, i){ if(v > byM[bigM]) bigM = i; });
+    var bf = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long" }), tc = catById(o.catSorted[0]);
+    cards.push({ bg: RWY[6], top: "Yılın enleri", h:
+      '<div class="rwemoji">🏆</div><div class="rwk">Bu yılın enleri</div><div style="margin-top:12px">' +
+      (o.big ? '<div class="rwrow"><span>💎 En büyük adım</span><b>' + escapeHtml(o.big.desc || catById(o.big.cat).name) + '</b></div>' : '') +
+      (o.maxDay ? '<div class="rwrow"><span>🔥 En yoğun gün</span><b>' + bf.format(keyDate(o.maxDay)) + '</b></div>' : '') +
+      '<div class="rwrow"><span>❤️ Favori kategori</span><b>' + tc.emoji + ' ' + tc.name + '</b></div>' +
+      '<div class="rwrow"><span>🗓️ En hareketli ay</span><b>' + new Intl.DateTimeFormat("tr-TR", { month: "long" }).format(new Date(y, bigM, 15)) + '</b></div>' +
+      '</div>' });
+  }
+  var mx = Math.max.apply(null, byM) || 1;
+  cards.push({ bg: RWY[7], top: "Ay ay " + y, h:
+    '<div class="rwk">Ay ay ' + y + '</div><div class="rwmonths">' + byM.map(function(v, i){
+      return '<div><i style="height:' + Math.max(3, Math.round(v / mx * 100)) + '%;animation-delay:' + (i * 0.06).toFixed(2) + 's"></i><small>' + mname(i) + '</small></div>';
+    }).join("") + '</div><div class="rwsub">her sütun bir ayın hikâyesi</div>' });
+
+  HM_WHO.forEach(function(w, k){
+    cards.push({ bg: k ? RWY[9] : RWY[8], top: w.name + "'e alkış", fx: k ? "slide" : "flip", h: rwYearPraise(w, D) });
+  });
+
+  cards.push({ bg: RWY[10], top: "Merhaba " + ny, boom: true, dur: 9000, h:
+    '<div class="rwemoji">🥂</div><div class="rwk">' + y + ' için teşekkürler</div>' +
+    '<div class="rwbig" style="font-size:46px">Merhaba ' + ny + '!</div>' +
+    '<div class="rwmid" style="margin-top:8px">' + escapeHtml(P2) + ' <span class="hb">❤️</span> ' + escapeHtml(P1) + '</div>' +
+    '<div class="rwsub" style="margin-top:12px">Nice güzel yıllara, hep birlikte ✨</div>' });
+  return cards;
+}
+function rwYear(){
+  var y = rwYearOf(), c = rwYearCards(y);
+  if(!c){ alert(y + " için henüz kayıt yok 🙂"); return; }
+  closeSheets();
+  rwOpen(c, "ny");
 }
 function rwHome(){
   var c = rwHomeCards();

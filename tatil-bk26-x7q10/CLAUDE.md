@@ -52,7 +52,8 @@ home/                                                                 // Yuvamı
 ```
 
 Cihaza özel (`localStorage`): `hmCeleSeen` — bu telefonda gösterilmiş son taksit kutlamaları (ürün kimlikleri);
-`rwMute` — rewind müziği kapalı mı ("1").
+`rwMute` — rewind müziği kapalı mı ("1"); `autoBk` — otomatik yedekler (son 7 gün, `abSnap`/`abShow`/`abRestore`;
+boş veri kopyalanmaz, dönüşten önce o anki hâl de kopyalanır).
 
 - `p1 = Ahmed`, `p2 = Buket` (veri kimlikleri; **değiştirme**). Gösterimde her yerde **önce Buket, sonra Ahmed**.
 - Defter türleri (`TYPES`): `tatil` 🏖️, `dugun` 💍 ("Nişan & Nikah"), `evkur` 🏠 ("Ev kurulumu"), `genel` 📒.
@@ -91,7 +92,7 @@ Ana ekran sırası: kurulum banner'ı → nişan/nikah sayacı (`renderHero`) �
 toplam + bütçe halkası → kim kime borçlu (ödeştik, hesap paneli) → ödeme planı (`renderPlans`) → hazırlık listesi
 (`renderTodos`) → bohça (`renderBohca`, başlıktaki 🎁 buraya kaydırır) → günlük grafik → takvim → genel özet
 (karne, rewind) → kategoriler + kategori bütçesi (`renderCats`) → masraf analizi (`renderAnalysis`) → masraf listesi.
-Rewind: `rwTripCards`, `rwAllCards`, `rwNisanCards` (14 Kasım'dan sonra açılır), `rwHomeCards` (Yuvamız; çeyiz kartı +
+Rewind: `rwYearCards(y)` (yılın rewind'i; `rwYearOf`: Ocak ayında geçen yıl; müzik havası "ny"), `rwTripCards`, `rwAllCards`, `rwNisanCards` (14 Kasım'dan sonra açılır), `rwHomeCards` (Yuvamız; çeyiz kartı +
 iki tarafa simetrik alkış kartı, yalnız kişinin kendi verisinden, tutarsız ve kıyassız). Motor (Rewind 2.0): hikâye gibi
 otomatik ilerleme (`rwArm`, `rwPause/rwResume`, basılı tut `rwDown/rwUp`, `rwTap`), WebAudio müzik (`RW_MOODS` trip/love,
 `rwToggleMute`), çeşitli giriş animasyonları (`RW_FX`), parıltı/havai fişek tuvali (`rwCv`), arka planda durur (`rwVis`).
