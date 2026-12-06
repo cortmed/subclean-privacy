@@ -1,4 +1,4 @@
-// 💾 Otomatik yedek: her telefon son 7 günün kopyasını kendinde tutar; Ayarlar'dan o güne dönülebilir.
+// 💾 Otomatik yedek: her telefon günün ilk açılışında aldığı en son kopyayı kendinde tutar (yenisi eskisini siler); Ayarlar'dan o güne dönülebilir.
 // Çalıştırma (tatil-bk26-x7q10 klasöründen):  node --test tests/
 "use strict";
 const test = require("node:test");
@@ -38,15 +38,16 @@ test("aynı gün ikinci kopya alınmaz; ertesi gün değişen veri yeni kopya ol
   assert.equal(snaps(a).length, 1, "aynı gün");
   a.setNow(D1 + DAY);
   a.ctx.abSnap();
-  assert.equal(snaps(a).length, 2);
+  assert.equal(snaps(a).length, 1, "yeni kopya eskisinin yerine geçer");
   assert.equal(snaps(a)[0].day, "2026-12-07");
   assert.equal(snaps(a)[0].n, 3);
   a.setNow(D1 + 2 * DAY);
   a.ctx.abSnap();
-  assert.equal(snaps(a).length, 2, "değişmeyen veri kopyalanmaz");
+  assert.equal(snaps(a).length, 1);
+  assert.equal(snaps(a)[0].day, "2026-12-07", "değişmeyen veri kopyalanmaz");
 });
 
-test("en çok 7 kopya tutulur, en eskisi düşer", async () => {
+test("yeni kopya alınınca bir öncekisi silinir; hep yalnız en yeni kopya kalır", async () => {
   const a = await app();
   for(let i = 1; i <= 9; i++){
     a.setNow(D1 + i * DAY);
@@ -54,9 +55,9 @@ test("en çok 7 kopya tutulur, en eskisi düşer", async () => {
     a.ctx.abSnap();
   }
   const s = snaps(a);
-  assert.equal(s.length, 7);
+  assert.equal(s.length, 1);
   assert.equal(s[0].day, "2026-12-15");
-  assert.equal(s[6].day, "2026-12-09");
+  assert.equal(s[0].n, 2 + 9);
 });
 
 test("boş veri kopyalanmaz (silinmiş hâl eski iyi kopyaları itmez)", async () => {
@@ -88,14 +89,13 @@ test("Ayarlar'da otomatik yedek listesi: tarih ve sayılar", async () => {
 
 test("bu güne dön: iki onay, veri o güne döner, önceki hâl de kopyalanır", async () => {
   const a = await app();
-  a.setNow(D1 + DAY);
-  a.ctx.op("trips/t1/expenses/e1", null);
+  a.ctx.op("trips/t1/expenses/e1", null);   // aynı gün: yeni kopya alınmaz, sabahki kopya duruyor
   a.ctx.op("home", null);
   a.ctx.abSnap();
   const before = snaps(a).length;
-  const target = snaps(a).findIndex(x => x.day === "2026-12-06");
+  assert.equal(before, 1);
   const nConf = a.confirms.length;
-  a.ctx.abRestore(target);
+  a.ctx.abRestore(0);
   await a.settle();
   assert.equal(a.confirms.length - nConf, 2);
   assert.deepEqual(clone(a.fb.server.app), DATA);
@@ -103,16 +103,19 @@ test("bu güne dön: iki onay, veri o güne döner, önceki hâl de kopyalanır"
   const s = snaps(a);
   assert.ok(s.length >= before);
   assert.ok(s.some(x => x.pre && x.n === 1 && x.items === 0), "dönüş öncesi hâl saklanmalı");
+  a.setNow(D1 + DAY);
+  a.ctx.op("trips/t1/expenses/e9", { amt: 5, desc: "Su", cat: "market", payer: "p1", ts: D1 });
+  a.ctx.abSnap();
+  assert.equal(snaps(a).length, 1, "ertesi günün kopyası öncekilerin hepsini siler");
+  assert.equal(snaps(a)[0].day, "2026-12-07");
 });
 
 test("onay verilmezse hiçbir şey değişmez", async () => {
   const a = await app();
-  a.setNow(D1 + DAY);
   a.ctx.op("trips/t1/expenses/e1", null);
-  a.ctx.abSnap();
   const cur = JSON.stringify(a.data());
   a.ctx.__confirm = false;
-  a.ctx.abRestore(1);
+  a.ctx.abRestore(0);
   await a.settle();
   assert.equal(JSON.stringify(a.data()), cur);
 });

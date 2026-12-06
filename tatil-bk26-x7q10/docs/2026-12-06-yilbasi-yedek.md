@@ -1,7 +1,7 @@
 # Yılın rewind'i + otomatik yedek — kısa tasarım (onay: 6 Aralık 2026, "Hemen açık olsun")
 
 ## Otomatik yedek (cihaza özel, veri dışarı çıkmaz)
-- `localStorage.autoBk`: en yeni başta, en çok 7 kopya `{ day:"YYYY-MM-DD", ts, sig, n, items, data }`.
+- `localStorage.autoBk`: yalnız en yeni kopya (yenisi eskisini siler; 7 Aralık değişikliği) `{ day:"YYYY-MM-DD", ts, sig, n, items, data }`.
 - Sunucudan veri geldiğinde (`app` dinleyicisi) `abSnap()`: bugünün kopyası yoksa ve veri son kopyadan farklıysa alınır.
   Boş veri (hiç masraf, ürün, kumbara yok) kopyalanmaz — silinmiş bir hâl eski iyi kopyaları itmesin.
 - Fiş/fatura dosyaları `app/` dışında: kopyaya girmez. Yer yetmezse en eskiler düşer; hata uygulamayı bozmaz.

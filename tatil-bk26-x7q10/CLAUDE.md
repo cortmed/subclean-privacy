@@ -52,7 +52,7 @@ home/                                                                 // Yuvamı
 ```
 
 Cihaza özel (`localStorage`): `hmCeleSeen` — bu telefonda gösterilmiş son taksit kutlamaları (ürün kimlikleri);
-`rwMute` — rewind müziği kapalı mı ("1"); `autoBk` — otomatik yedekler (son 7 gün, `abSnap`/`abShow`/`abRestore`;
+`rwMute` — rewind müziği kapalı mı ("1"); `autoBk` — otomatik yedekler (yalnız en yeni kopya, yenisi eskisini siler; `abSnap`/`abShow`/`abRestore`;
 boş veri kopyalanmaz, dönüşten önce o anki hâl de kopyalanır).
 
 - `p1 = Ahmed`, `p2 = Buket` (veri kimlikleri; **değiştirme**). Gösterimde her yerde **önce Buket, sonra Ahmed**.

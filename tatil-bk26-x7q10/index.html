@@ -1049,7 +1049,7 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
   <button class="primary" onclick="saveSettings()">Kaydet</button>
   <button class="ghost" onclick="downloadBackup()">💾 Tüm veriyi yedekle (JSON indir)</button>
   <button class="ghost" onclick="document.getElementById('fRestore').click()">📥 Yedekten geri yükle</button>
-  <button class="ghost" onclick="abShow()">🕘 Otomatik yedekler (bu telefonda, son 7 gün)</button>
+  <button class="ghost" onclick="abShow()">🕘 Otomatik yedek (bu telefonda, en son kopya)</button>
   <div id="abList" class="ablist" style="display:none"></div>
   <input type="file" id="fRestore" accept="application/json,.json" style="display:none" onchange="restoreBackup(this.files[0]); this.value='';">
   <div class="hint" style="margin-top:6px">🧾 Fiş fotoğrafları yedeğe dahil değildir (internette ayrı saklanır).</div>
@@ -1748,8 +1748,8 @@ function opRoot(d){
   render();
 }
 
-/* ---------------- Otomatik yedek (bu telefonda, son 7 gün; veri dışarı çıkmaz) ---------------- */
-var AB_MAX = 7;
+/* ---------------- Otomatik yedek (bu telefonda; yalnız en yeni kopya, yenisi eskisini siler; veri dışarı çıkmaz) ---------------- */
+var AB_MAX = 1;
 function abList(){
   var a = lsGet("autoBk", []);
   return Array.isArray(a) ? a.filter(function(x){ return x && x.data && typeof x.data === "object" && typeof x.day === "string"; }) : [];
@@ -1797,7 +1797,7 @@ function abShow(){
     return '<div class="abrow"><div><b>' + (s.pre ? "↩️ " : "") + abDayName(s.day) + '</b><small>' +
       s.n + ' masraf · ' + s.items + ' ürün' + (s.jars ? ' · ' + s.jars + ' kumbara' : '') + ' · ' + tf.format(new Date(s.ts)) +
       (s.pre ? ' · dönüş öncesi' : '') + '</small></div><button onclick="abRestore(' + i + ')">Bu güne dön</button></div>';
-  }).join("") + '<div class="hint" style="margin-top:6px">Bu telefon her gün ilk açılışta kendiliğinden kopya alır; fişler dahil değildir.</div>'
+  }).join("") + '<div class="hint" style="margin-top:6px">Bu telefon her gün ilk açılışta yeni kopya alır, yenisi eskisinin yerine geçer; fişler dahil değildir.</div>'
     : '<div class="hint">Henüz otomatik yedek yok. Uygulama her gün ilk açılışta kendiliğinden alır.</div>';
 }
 function abRestore(i){
