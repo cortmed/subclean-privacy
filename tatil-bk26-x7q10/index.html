@@ -253,15 +253,29 @@ html[data-theme=gece] .qchip b{color:var(--teal-dark);}
 .srow b{font-weight:700;}
 .rw{position:fixed; inset:0; z-index:400; display:none; flex-direction:column; background:#0f766e;
   color:#fff; padding:calc(14px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));
-  overflow:hidden; transition:background .45s ease;}
-.rw.open{display:flex;}
+  overflow:hidden; transition:background .7s ease; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+.rw.open{display:flex; animation:rwopen .45s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes rwopen{from{opacity:0; transform:scale(1.04);} to{opacity:1; transform:none;}}
+.rwglow{position:absolute; inset:-20%; z-index:0; pointer-events:none;}
+.rwglow i{position:absolute; width:70vmax; height:70vmax; border-radius:50%; filter:blur(40px); opacity:.5;
+  background:radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,0) 65%); animation:rwdrift 16s ease-in-out infinite alternate;}
+.rwglow i:nth-child(1){left:-10%; top:-15%;}
+.rwglow i:nth-child(2){right:-20%; bottom:-10%; background:radial-gradient(circle, rgba(255,210,120,.45), rgba(255,210,120,0) 65%); animation-duration:21s; animation-delay:-6s;}
+.rwglow i:nth-child(3){left:20%; bottom:-30%; background:radial-gradient(circle, rgba(0,0,0,.35), rgba(0,0,0,0) 65%); animation-duration:25s; animation-delay:-11s;}
+@keyframes rwdrift{0%{transform:translate(0,0) scale(1);} 50%{transform:translate(12vw,8vh) scale(1.15);} 100%{transform:translate(-8vw,14vh) scale(.92);}}
+.rwcv{position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none;}
 .rwbars{display:flex; gap:4px; margin-bottom:12px; position:relative; z-index:3;}
-.rwbars i{flex:1; height:3px; background:rgba(255,255,255,.28); border-radius:2px; transition:background .3s;}
-.rwbars i.on{background:#fff;}
+.rwbars i{flex:1; height:3px; background:rgba(255,255,255,.28); border-radius:2px; overflow:hidden;}
+.rwbars i b{display:block; height:100%; width:0; background:#fff; border-radius:2px;}
+.rwbars i.on b{width:100%;}
+.rwbars i.now b{animation:rwfill linear both;}
+.rw.paused .rwbars i.now b{animation-play-state:paused;}
+@keyframes rwfill{from{width:0;} to{width:100%;}}
 .rwtop{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; position:relative; z-index:3;}
 .rwtop span{font-size:12px; letter-spacing:1.5px; text-transform:uppercase; opacity:.85;}
 .rwtop button{background:rgba(255,255,255,.18); border:none; color:#fff; width:32px; height:32px;
   border-radius:10px; font-size:15px; cursor:pointer;}
+.rwbtns{display:flex; gap:8px;}
 .rwnav{position:absolute; top:64px; bottom:0; z-index:1; cursor:pointer;}
 .rwnav.l{left:0; width:32%;} .rwnav.r{right:0; width:68%;}
 .rwbody{flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center;
@@ -284,10 +298,30 @@ html[data-theme=gece] .qchip b{color:var(--teal-dark);}
 .rwchip.big{font-size:19px; padding:11px 18px;}
 .rwbtn{background:#fff; border:none; border-radius:14px; padding:13px 20px; font-size:15px;
   font-weight:700; cursor:pointer; margin-top:18px; align-self:center;}
-@keyframes rwin{from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:none;}}
-.rwbody>*{animation:rwin .5s ease both;}
-.rwbody>*:nth-child(2){animation-delay:.07s}
-.rwbody>*:nth-child(3){animation-delay:.14s}
+@keyframes rwin{from{opacity:0; transform:translateY(22px);} to{opacity:1; transform:none;}}
+@keyframes rwzoom{from{opacity:0; transform:scale(.55);} 70%{opacity:1; transform:scale(1.05);} to{opacity:1; transform:none;}}
+@keyframes rwslide{from{opacity:0; transform:translateX(46px);} to{opacity:1; transform:none;}}
+@keyframes rwflip{from{opacity:0; transform:perspective(700px) rotateX(-75deg); transform-origin:50% 0;} to{opacity:1; transform:none;}}
+@keyframes rwblur{from{opacity:0; filter:blur(14px); transform:scale(1.1);} to{opacity:1; filter:none; transform:none;}}
+@keyframes rwfloat{0%,100%{transform:translateY(0) rotate(0);} 50%{transform:translateY(-8px) rotate(-4deg);}}
+@keyframes rwpop{0%{transform:scale(1);} 40%{transform:scale(1.12); text-shadow:0 0 28px rgba(255,255,255,.75);} 100%{transform:scale(1);}}
+.rwbody>*{animation:rwin .6s cubic-bezier(.2,.8,.2,1) both;}
+.rwbody.fx-zoom>*{animation-name:rwzoom; animation-duration:.7s;}
+.rwbody.fx-slide>*{animation-name:rwslide;}
+.rwbody.fx-flip>*{animation-name:rwflip; animation-duration:.75s;}
+.rwbody.fx-blur>*{animation-name:rwblur; animation-duration:.85s;}
+.rwbody>*:nth-child(2){animation-delay:.1s} .rwbody>*:nth-child(3){animation-delay:.2s}
+.rwbody>*:nth-child(4){animation-delay:.3s} .rwbody>*:nth-child(5){animation-delay:.4s}
+.rwbody>*:nth-child(6){animation-delay:.5s} .rwbody>*:nth-child(n+7){animation-delay:.6s}
+.rwbody .rwemoji{display:inline-block; align-self:center; animation:rwzoom .7s cubic-bezier(.2,.8,.2,1) both, rwfloat 3.2s ease-in-out .8s infinite;}
+.rwbig{text-shadow:0 2px 18px rgba(0,0,0,.18);}
+.rwbig.pop{animation:rwpop .6s ease;}
+.rwprog{height:8px; border-radius:6px; background:rgba(255,255,255,.22); overflow:hidden; margin:6px auto 12px; width:80%;}
+.rwprog i{display:block; height:100%; border-radius:6px; background:#fff; transform-origin:left; animation:rwgrow 1.4s cubic-bezier(.2,.8,.2,1) .3s both;}
+@keyframes rwgrow{from{transform:scaleX(0);} to{transform:none;}}
+@media (prefers-reduced-motion: reduce){
+  .rw.open, .rwglow i, .rwbody>*, .rwbody .rwemoji, .rwbig.pop{animation:none !important;}
+  .rwbars i.now b{animation:none; width:100%;} }
 .rwbody>*:nth-child(4){animation-delay:.21s}
 .rwbody>*:nth-child(5){animation-delay:.28s}
 .rwbody>*:nth-child(6){animation-delay:.35s}
@@ -474,6 +508,8 @@ html[data-theme=nisan] .hmtop{background:linear-gradient(150deg,#8f3b5e 0%,#b454
 .hmpbar{height:7px; background:rgba(255,255,255,.25); border-radius:99px; overflow:hidden; margin-top:12px;}
 .hmpbar i{display:block; height:100%; background:#fff; border-radius:99px; transition:width .6s ease;}
 .hmtop .foot{font-size:11.5px; opacity:.88; margin-top:6px;}
+.hmtop .hmrw{display:block; width:100%; margin-top:12px; padding:10px; border-radius:12px; cursor:pointer;
+  background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.35); font-size:13.5px; font-weight:800;}
 .hmempty{text-align:center; padding:26px 16px;}
 .hmempty .e{font-size:54px;}
 .hmempty b{display:block; font-size:18px; margin:8px 0 4px;}
@@ -1195,10 +1231,12 @@ html[data-theme=gece] .kbrow b.in{color:var(--ok);} html[data-theme=gece] .kbrow
 </div>
 
 <div class="rw" id="rw">
+  <div class="rwglow" aria-hidden="true"><i></i><i></i><i></i></div>
+  <canvas class="rwcv" id="rwCv" aria-hidden="true"></canvas>
   <div class="rwbars" id="rwBars"></div>
-  <div class="rwtop"><span id="rwTitle"></span><button onclick="rwClose()" aria-label="Kapat">✕</button></div>
-  <div class="rwnav l" onclick="rwGo(-1)"></div>
-  <div class="rwnav r" onclick="rwGo(1)"></div>
+  <div class="rwtop"><span id="rwTitle"></span><div class="rwbtns"><button id="rwMute" onclick="rwToggleMute()" aria-label="Müzik aç/kapat">🔊</button><button onclick="rwClose()" aria-label="Kapat">✕</button></div></div>
+  <div class="rwnav l" onclick="rwTap(-1)" onpointerdown="rwDown()" onpointerup="rwUp()" onpointercancel="rwUp()" onpointerleave="rwUp()"></div>
+  <div class="rwnav r" onclick="rwTap(1)" onpointerdown="rwDown()" onpointerup="rwUp()" onpointercancel="rwUp()" onpointerleave="rwUp()"></div>
   <div class="rwbody" id="rwBody"></div>
 </div>
 
@@ -2056,42 +2094,260 @@ function delSettle(id){
 }
 
 var RWC = ["#0f766e","#6d28d9","#c2410c","#be185d","#1d4ed8","#15803d","#b45309","#4338ca","#0e7490"];
-var rw = { cards: [], i: 0 };
+var rw = { cards: [], i: 0, gen: 0, tok: 0, paused: false, visPaused: false, at: 0, left: 0,
+  down: false, held: false, holdTok: 0, swallow: 0, mood: "trip",
+  ac: null, master: null, mTok: 0, next: 0, bar: 0, x: null, raf: 0, parts: [], W: 360, H: 660 };
+var RW_FX = ["rise", "zoom", "slide", "flip", "blur"];
+var RW_DUR = 6500;
+// müzik: her rewind'ın kendi havası (dosya yok, WebAudio ile üretilir)
+var RW_MOODS = {
+  trip: { bpm: 92, kick: true, bell: [84, 91], chords: [
+    { b: 36, n: [60, 64, 67, 72] }, { b: 43, n: [59, 62, 67, 71] }, { b: 45, n: [60, 64, 69, 72] }, { b: 41, n: [60, 65, 69, 72] } ] },
+  love: { bpm: 74, kick: false, bell: [81, 88], chords: [
+    { b: 41, n: [60, 64, 65, 69] }, { b: 45, n: [60, 64, 67, 69] }, { b: 38, n: [57, 60, 62, 65] }, { b: 46, n: [58, 62, 65, 69] } ] }
+};
 
-function rwClose(){ document.getElementById("rw").classList.remove("open"); }
-function rwOpen(cards){
+function rwIsOpen(){ var e = gid("rw"); return !!(e && e.classList.contains("open")); }
+function rwMuted(){ try{ return localStorage.getItem("rwMute") === "1"; }catch(e){ return false; } }
+function rwClose(){
+  rw.gen++; rw.tok++; rw.paused = false; rw.visPaused = false; rw.down = false;
+  var e = gid("rw"); e.classList.remove("open"); e.classList.remove("paused");
+  rwMusicStop(); rwFxStop();
+}
+function rwOpen(cards, mood){
   if(!cards || !cards.length){ alert("Rewind için önce birkaç masraf girmek lazım 🙂"); return; }
-  rw.cards = cards; rw.i = 0;
-  document.getElementById("rw").classList.add("open");
+  rw.cards = cards; rw.i = 0; rw.mood = RW_MOODS[mood] ? mood : "trip";
+  rw.down = false; rw.held = false; rw.swallow = 0; rw.visPaused = false;
+  gid("rw").classList.add("open");
+  rwMuteBtn();
+  rwMusicStart();
+  rwFxStart();
   rwDraw();
 }
 function rwGo(d){
   var n = rw.i + d;
   if(n < 0) return;
   if(n >= rw.cards.length){ rwClose(); return; }
-  rw.i = n; rwDraw();
+  rw.i = n; rwBell(); rwDraw();
 }
+/* --- hikâye akışı: kart süresi dolunca ilerler; duraklatılınca kalan süre saklanır --- */
+function rwArm(ms){
+  var g = ++rw.gen;
+  rw.at = Date.now() + ms; rw.left = ms;
+  if(rw.i >= rw.cards.length - 1) return;   // son kart bekler
+  setTimeout(function(){ if(g === rw.gen && !rw.paused && rwIsOpen()) rwGo(1); }, ms);
+}
+function rwPause(){
+  if(rw.paused) return;
+  rw.paused = true; rw.gen++;
+  rw.left = Math.max(0, rw.at - Date.now());
+  var e = gid("rw"); if(e) e.classList.add("paused");
+}
+function rwResume(){
+  if(!rw.paused) return;
+  rw.paused = false;
+  var e = gid("rw"); if(e) e.classList.remove("paused");
+  rwArm(rw.left);
+}
+// basılı tutunca durur; bırakınca sürer, bırakma dokunuşu kart değiştirmez
+function rwDown(){
+  if(!rwIsOpen()) return;
+  rw.down = true; rw.held = false;
+  var tok = ++rw.holdTok;
+  rwPause();
+  setTimeout(function(){ if(tok === rw.holdTok && rw.down) rw.held = true; }, 230);
+}
+function rwUp(){
+  if(!rw.down) return;
+  rw.down = false; rw.holdTok++;
+  if(rw.held){ rw.held = false; rw.swallow = Date.now(); }
+  rwResume();
+}
+function rwTap(d){
+  if(rw.swallow && Date.now() - rw.swallow < 450){ rw.swallow = 0; return; }
+  rw.swallow = 0;
+  rwGo(d);
+}
+function rwVis(){
+  if(!rwIsOpen()) return;
+  if(document.hidden){
+    if(!rw.paused){ rw.visPaused = true; rwPause(); }
+    try{ if(rw.ac) rw.ac.suspend(); }catch(e){}
+  } else {
+    try{ if(rw.ac) rw.ac.resume(); }catch(e){}
+    if(rw.visPaused){ rw.visPaused = false; rwResume(); }
+  }
+}
+if(document.addEventListener) document.addEventListener("visibilitychange", rwVis);
+/* --- müzik --- */
+function rwMuteBtn(){ var b = gid("rwMute"); if(b) b.innerHTML = rwMuted() ? "🔇" : "🔊"; }
+function rwToggleMute(){
+  try{ localStorage.setItem("rwMute", rwMuted() ? "0" : "1"); }catch(e){}
+  rwMuteBtn();
+  if(rwMuted()) rwMusicStop(); else rwMusicStart();
+}
+function rwTone(f, t, d, type, g, o){
+  var A = rw.ac; if(!A) return;
+  o = o || {};
+  try{
+    var osc = A.createOscillator(), gn = A.createGain(), dst = rw.master;
+    osc.type = type || "sine"; osc.frequency.setValueAtTime(f, t);
+    if(o.slide) osc.frequency.exponentialRampToValueAtTime(o.slide, t + d);
+    var a = o.a || .01;
+    gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(g, t + a);
+    if(o.sus) gn.gain.setValueAtTime(g * .85, t + Math.max(a, d - (o.rel || .1)));
+    gn.gain.exponentialRampToValueAtTime(.0001, t + d);
+    if(o.lp){ var fl = A.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = o.lp; fl.connect(rw.master); dst = fl; }
+    osc.connect(gn); gn.connect(dst); osc.start(t); osc.stop(t + d + .05);
+  }catch(e){}
+}
+function rwBar(t, k){
+  var M = RW_MOODS[rw.mood], beat = 60 / M.bpm, c = M.chords[k % M.chords.length], bar = beat * 4;
+  c.n.forEach(function(m){ rwTone(hpMf(m), t, bar + .7, "triangle", .02, { a: .9, sus: true, rel: .8, lp: 1100 }); });
+  rwTone(hpMf(c.b), t, beat * 1.8, "sine", .085, { a: .02 });
+  rwTone(hpMf(c.b + (k % 2 ? 7 : 12)), t + beat * 2, beat * 1.6, "sine", .06, { a: .02 });
+  var arp = [0, 1, 2, 3, 2, 1, 2, 3];
+  for(var s = 0; s < 8; s++){
+    if(rw.mood === "love" && (s === 5 || s === 7)) continue;
+    rwTone(hpMf(c.n[arp[s]] + 12), t + s * beat / 2, .6, "triangle", s % 4 === 0 ? .032 : .02, { a: .005 });
+  }
+  if(M.kick) [0, 2].forEach(function(b){ rwTone(120, t + b * beat, .3, "sine", .11, { a: .005, slide: 45 }); });
+  return bar;
+}
+function rwMusicStart(){
+  if(rw.ac || rwMuted()) return;
+  var C = window.AudioContext || window.webkitAudioContext;
+  if(!C) return;
+  try{
+    var A = new C();
+    rw.ac = A;
+    rw.master = A.createGain();
+    rw.master.gain.setValueAtTime(0, A.currentTime);
+    rw.master.gain.linearRampToValueAtTime(.5, A.currentTime + 1.5);
+    var comp = A.createDynamicsCompressor(); rw.master.connect(comp); comp.connect(A.destination);
+    if(A.state === "suspended" && A.resume) A.resume();
+  }catch(e){ rw.ac = null; return; }
+  var tok = ++rw.mTok;
+  rw.next = rw.ac.currentTime + .1; rw.bar = 0;
+  (function tick(){
+    if(tok !== rw.mTok || !rw.ac) return;
+    if(rw.ac.state !== "suspended"){
+      var guard = 0;
+      while(rw.next < rw.ac.currentTime + 1.5 && guard++ < 4){ rw.next += rwBar(rw.next, rw.bar++); }
+    }
+    setTimeout(tick, 350);
+  })();
+}
+function rwMusicStop(){
+  rw.mTok++;
+  if(rw.ac){ try{ rw.ac.close(); }catch(e){} }
+  rw.ac = null; rw.master = null;
+}
+function rwBell(big){
+  if(!rw.ac) return;
+  var t = rw.ac.currentTime + .02, b = RW_MOODS[rw.mood].bell;
+  var ns = big ? [b[0] - 12, b[0] - 8, b[0] - 5, b[0], b[0] + 4] : b;
+  ns.forEach(function(m, i){ rwTone(hpMf(m), t + i * (big ? .11 : .09), 1.6, "sine", big ? .06 : .045, { a: .005 }); });
+}
+/* --- parıltılar ve havai fişek --- */
+function rwFxSize(cv, x){
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  rw.W = window.innerWidth || 360; rw.H = window.innerHeight || 660;
+  cv.width = Math.round(rw.W * dpr); cv.height = Math.round(rw.H * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function rwFxStart(){
+  rwFxStop();
+  if(hmCalm()) return;
+  var cv = gid("rwCv");
+  if(!cv || typeof cv.getContext !== "function" || typeof requestAnimationFrame !== "function") return;
+  var x = null; try{ x = cv.getContext("2d"); }catch(e){}
+  if(!x) return;
+  rwFxSize(cv, x);
+  rw.x = x; rw.parts = [];
+  (function loop(){
+    if(rw.x !== x || !rwIsOpen()) return;
+    if(!document.hidden){
+      x.clearRect(0, 0, rw.W, rw.H);
+      if(rw.parts.length < 40 && Math.random() < .3)
+        rw.parts.push({ k: "s", x: Math.random() * rw.W, y: rw.H + 8, vx: (Math.random() - .5) * .3, vy: -(.3 + Math.random() * .7),
+          g: 0, drag: 1, s: .8 + Math.random() * 2, life: 900, age: 0, ph: Math.random() * 6, c: "#fff" });
+      x.globalCompositeOperation = "lighter";
+      for(var i = rw.parts.length - 1; i >= 0; i--){
+        var p = rw.parts[i];
+        p.vy += p.g; p.vx *= p.drag; p.vy *= p.drag; p.x += p.vx; p.y += p.vy; p.age++; p.life--;
+        if(p.life <= 0 || p.y < -20 || p.y > rw.H + 40){ rw.parts.splice(i, 1); continue; }
+        var al = Math.min(1, p.life / 30) * (p.k === "s" ? .3 + .3 * Math.sin(p.age * .05 + p.ph) : 1);
+        x.globalAlpha = al; x.fillStyle = p.c;
+        x.beginPath(); x.arc(p.x, p.y, p.s, 0, 7); x.fill();
+        x.globalAlpha = al * .25; x.beginPath(); x.arc(p.x, p.y, p.s * 3, 0, 7); x.fill();
+      }
+      x.globalAlpha = 1;
+    }
+    rw.raf = requestAnimationFrame(loop);
+  })();
+}
+function rwFxStop(){
+  if(rw.raf && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rw.raf);
+  rw.raf = 0; rw.x = null; rw.parts = [];
+}
+function rwBurst(cx, cy, cols, n){
+  if(!rw.x) return;
+  n = n || 64;
+  for(var i = 0; i < n; i++){
+    var a = Math.PI * 2 * i / n + Math.random() * .05, sp = 1.4 + Math.random() * 3.2;
+    rw.parts.push({ k: "b", x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: .045, drag: .975,
+      life: 60 + Math.random() * 45, s: 1.4 + Math.random() * 1.6, age: 0, c: cols[i % cols.length] });
+  }
+}
+function rwFireworks(){
+  var tok = rw.tok, n = 0;
+  (function f(){
+    if(tok !== rw.tok || !rwIsOpen() || n >= 12) return;
+    if(!document.hidden && rw.x){
+      n++;
+      rwBurst(rw.W * (.15 + Math.random() * .7), rw.H * (.12 + Math.random() * .35), HP_COLS[n % HP_COLS.length]);
+      rwTone(90, rw.ac ? rw.ac.currentTime : 0, .35, "sine", .1, { a: .005, slide: 38 });
+    }
+    setTimeout(f, 380 + Math.random() * 420);
+  })();
+}
+if(window.addEventListener) window.addEventListener("resize", function(){ var cv = gid("rwCv"); if(rw.x && cv) rwFxSize(cv, rw.x); });
 function rwCount(el, to){
   if(!el || typeof requestAnimationFrame !== "function"){ if(el) el.textContent = fmt(to); return; }
-  var t0 = performance.now(), dur = 950;
+  var t0 = performance.now(), dur = 1100, tok = rw.tok;
   function step(t){
+    if(tok !== rw.tok) return;
     var p = Math.min(1, (t - t0) / dur);
     p = 1 - Math.pow(1 - p, 3);
     el.textContent = fmt(Math.round(to * p));
     if(p < 1) requestAnimationFrame(step);
+    else {
+      el.classList.add("pop");
+      try{ var r = el.getBoundingClientRect(); rwBurst(r.left + r.width / 2, r.top + r.height / 2, HP_COLS[0], 48); }catch(e){}
+      rwBell(true);
+    }
   }
   requestAnimationFrame(step);
 }
 function rwDraw(){
-  var c = rw.cards[rw.i];
-  document.getElementById("rw").style.background = c.bg;
-  var bars = "";
-  for(var i = 0; i < rw.cards.length; i++) bars += '<i class="' + (i <= rw.i ? "on" : "") + '"></i>';
-  document.getElementById("rwBars").innerHTML = bars;
-  document.getElementById("rwTitle").textContent = c.top || "";
-  document.getElementById("rwBody").innerHTML = c.h;
-  if(c.num) rwCount(document.getElementById("rwNum"), c.num);
-  if(c.boom) confetti();
+  var c = rw.cards[rw.i], el = gid("rw");
+  el.style.background = c.bg;
+  rw.paused = false; rw.visPaused = false; el.classList.remove("paused");
+  rw.tok++;
+  var last = rw.i >= rw.cards.length - 1, dur = c.dur || RW_DUR, bars = "";
+  for(var i = 0; i < rw.cards.length; i++){
+    if(i < rw.i || (i === rw.i && last)) bars += '<i class="on"><b></b></i>';
+    else if(i === rw.i) bars += '<i class="now"><b style="animation-duration:' + dur + 'ms"></b></i>';
+    else bars += '<i><b></b></i>';
+  }
+  gid("rwBars").innerHTML = bars;
+  gid("rwTitle").textContent = c.top || "";
+  var body = gid("rwBody");
+  body.className = "rwbody" + (hmCalm() ? "" : " fx-" + (c.fx || RW_FX[rw.i % RW_FX.length]));
+  body.innerHTML = c.h;
+  if(c.num) rwCount(gid("rwNum"), c.num);
+  if(c.boom){ confetti(rw.mood === "love"); rwFireworks(); rwBell(true); }
+  rwArm(dur);
 }
 
 function rwAgg(items){
@@ -2138,8 +2394,6 @@ function rwBadges(o, budget){
   if((o.catCnt.market || 0) >= 5) b.push("🛒 Market avcısı");
   if((o.catCnt.ulasim || 0) >= 5) b.push("🚕 Yollarda geçen günler");
   if(o.total > 0 && Math.abs(o.paid1 - o.paid2) / o.total < 0.05) b.push("⚖️ Denge ustası");
-  else if(o.total > 0 && o.paid1 / o.total >= 0.65) b.push("💸 Kasa " + P1);
-  else if(o.total > 0 && o.paid2 / o.total >= 0.65) b.push("💸 Kasa " + P2);
   if(o.n >= 20) b.push("📋 Titiz kayıtçı · " + o.n + " masraf");
   if(o.days.length >= 7) b.push("📅 Uzun soluklu · " + o.days.length + " gün");
   if(!b.length) b.push("✨ Kayıt modu");
@@ -2209,7 +2463,7 @@ function rwTripCards(trip){
     '<div class="rwk">' + typeInfo(tripType(trip)).emoji + ' rewind</div>' +
     '<div class="rwmid">' + name + '</div>' +
     '<div class="rwsub">' + rwRange(o.first, o.last) + '<br>Bakalım neler olmuş 👀</div>' +
-    '<div class="rwsub" style="margin-top:18px;opacity:.7">ilerlemek için sağa dokun ›</div>' });
+    '<div class="rwsub" style="margin-top:18px;opacity:.7">kendiliğinden akar · dokun: ileri/geri · basılı tut: dur</div>' });
 
   cards.push({ bg: RWC[1], top: "Toplam", num: o.total, h:
     '<div class="rwk">Bu defterde toplam</div>' +
@@ -2320,7 +2574,7 @@ function rwAllCards(){
     '<div class="rwk">Tüm zamanlar rewind</div>' +
     '<div class="rwmid">' + rows.length + ' defter, tek hikâye</div>' +
     '<div class="rwsub">' + rwRange(o.first, o.last) + '</div>' +
-    '<div class="rwsub" style="margin-top:18px;opacity:.7">ilerlemek için sağa dokun ›</div>' });
+    '<div class="rwsub" style="margin-top:18px;opacity:.7">kendiliğinden akar · dokun: ileri/geri · basılı tut: dur</div>' });
 
   cards.push({ bg: RWC[1], top: "Toplam", num: o.total, h:
     '<div class="rwk">Bugüne kadar birlikte</div>' +
@@ -2711,7 +2965,7 @@ function hmTotalCard(t, months){
     '<div><small>Alınacaklar</small><b>~' + hmN(t.todo) + '</b></div>' + hmOwnBoxes(t) + '</div>' +
     (months.length ? '<div class="hmpbar"><i style="width:' + pct + '%"></i></div>' +
       '<div class="foot">Ödenen taksit: %' + pct + ' · son taksit ' + hmMonthName(t.lastMonth) + '</div>'
-      : '<div class="foot">Taksit yok 🎈</div>') + '</div>';
+      : '<div class="foot">Taksit yok 🎈</div>') + '<button class="hmrw" onclick="rwHome()">✨ Yuvamız rewind’i</button>' + '</div>';
 }
 
 function hmOwnBoxes(t){
@@ -4393,7 +4647,7 @@ function rwNisanCards(){
     '<div class="rwemoji">💍</div><div class="rwk">Nişan rewind</div>' +
     '<div class="rwmid">Hazırlık hikâyemiz</div>' +
     '<div class="rwsub">' + fmtLong(dayKey(firstE.ts)) + ' – ' + fmtLong(n.d) + '<br>' + NAMES_TXT + '</div>' +
-    '<div class="rwsub" style="margin-top:18px;opacity:.7">ilerlemek için sağa dokun ›</div>' });
+    '<div class="rwsub" style="margin-top:18px;opacity:.7">kendiliğinden akar · dokun: ileri/geri · basılı tut: dur</div>' });
   cards.push({ bg: RWN[1], top: "Hazırlık süreci", h:
     '<div class="rwemoji">⏳</div><div class="rwk">İlk masraftan nişan gününe</div>' +
     '<div class="rwbig">' + prepDays + ' gün</div>' +
@@ -4433,7 +4687,128 @@ function rwNisanCards(){
     '<div class="rwsub" style="margin-top:12px">' + (nk ? "sırada: 💒 Nikah · " + fmtLong(nk) : "sırada nikah var ✨") + '</div>' });
   return cards;
 }
-function rwNisan(){ closeSheets(); rwOpen(rwNisanCards()); }
+function rwNisan(){ closeSheets(); rwOpen(rwNisanCards(), "love"); }
+
+/* ---------------- Yuvamız rewind'ı (salt okunur; övgüler yalnız kişinin kendi verisinden, kıyas yok) ---------------- */
+var RWH = ["#8a4b5f","#a0522d","#6b4f8a","#2f6f6a","#b07a2a","#b4547a","#c2627f","#3f6fa0","#5c2f4f"];
+function rwHomeOnTime(p){
+  var ps = hmData().pays || {}, o = { onTime: 0, early: 0, streak: 0 }, run = 0;
+  hmMonths().forEach(function(m){
+    var r = (ps[m] || {})[p];
+    var ok = !!(r && typeof r === "object" && hmNum(r.ts) > 0 && hmPState(m, p) === "paid" && hmMonth(r.ts) <= m);
+    if(ok){ o.onTime++; run++; if(+dayKey(r.ts).slice(8, 10) <= 5) o.early++; } else run = 0;
+    if(run > o.streak) o.streak = run;
+  });
+  return o;
+}
+function rwHomeJarCount(p){
+  var n = 0;
+  hmJars(true).forEach(function(j){ hmJarTx(j.id).forEach(function(t){ if(t.who === p && t.amt > 0) n++; }); });
+  return n;
+}
+function rwHomeOwnPaid(p){ return hmOwnMonths(p).filter(function(m){ return hmOwnState(m, p) === "paid"; }).length; }
+function rwHomePraise(w, t){
+  var p = w.p, f = [], o = rwHomeOnTime(p), jn = rwHomeJarCount(p), own = t.own[p];
+  if(o.onTime) f.push("⏰ " + o.onTime + " ayın taksidini vaktinde ödedi");
+  if(o.early >= 2) f.push("🌅 " + o.early + " kez ayın ilk günlerinde");
+  if(o.streak >= 3) f.push("🔥 " + o.streak + " ay üst üste, hiç aksatmadan");
+  if(jn) f.push("🫙 Kumbaraya " + jn + " kez umut attı");
+  if(own && own.spent + own.todo > 0){
+    var op = rwHomeOwnPaid(p);
+    f.push(p === "p2" ? "👰 Çeyizini kendi emeğiyle kuruyor" : "🤵 Kendi aldıklarını kendisi ödüyor");
+    if(op) f.push("💪 " + op + (p === "p2" ? " çeyiz" : " kendi") + " taksidi tamam");
+  }
+  var W = p === "p2"
+    ? { title: "Yuvanın kalbi 💗", line: "Bu evin her köşesinde senin özenin, zevkin ve sevgin var 💐" }
+    : { title: "Yuvanın sağlam temeli 🏡", line: "Bu evin her adımında senin emeğin, sabrın ve sevgin var 🔨" };
+  return '<div class="rwemoji">' + w.emoji + '</div>' +
+    '<div class="rwk">👏 ' + escapeHtml(w.name) + "'e alkış</div>" +
+    '<div class="rwmid">' + W.title + '</div>' +
+    (f.length ? '<div style="margin-top:12px">' + f.map(function(x){ return '<span class="rwbadge">' + x + '</span>'; }).join("") + '</div>' : '') +
+    '<div class="rwsub" style="margin-top:14px">' + W.line + '</div>';
+}
+function rwHomeCards(){
+  var items = hmItems();
+  if(!items.length) return null;
+  var t = hmTotals(), months = hmMonths(), cards = [], first = 0;
+  items.forEach(function(it){ if(it.ts > 0 && (!first || it.ts < first)) first = it.ts; });
+  var shared = items.filter(function(it){ return !it.owner; });
+  var nBought = shared.filter(function(it){ return it.status === "bought"; }).length;
+
+  cards.push({ bg: RWH[0], top: "Yuvamız rewind", fx: "zoom", h:
+    '<div class="rwemoji">🏠</div><div class="rwk">Yuvamız rewind</div>' +
+    '<div class="rwmid">' + escapeHtml(P2) + ' <span class="hb">❤️</span> ' + escapeHtml(P1) + '<br>yuvalarını kuruyor</div>' +
+    '<div class="rwsub">' + (first ? hmMonthName(hmMonth(first)) + "'dan bugüne<br>" : "") + 'Bakalım neler oldu 👀</div>' +
+    '<div class="rwsub" style="margin-top:18px;opacity:.7">kendiliğinden akar · dokun: ileri/geri · basılı tut: dur</div>' });
+
+  cards.push({ bg: RWH[1], top: "Eve toplam", num: t.spent, h:
+    '<div class="rwk">Eve birlikte harcanan</div><div class="rwbig" id="rwNum">' + fmt(0) + '</div>' +
+    '<div class="rwsub">' + nBought + ' ürün alındı' + (t.todo > 0 ? '<br>sırada ~' + fmt(Math.round(t.todo)) + '’lik hayal ✨' : '') + '</div>' });
+
+  var byRoom = {};
+  items.forEach(function(it){
+    var r = byRoom[it.room] || (byRoom[it.room] = { n: 0, sum: 0 });
+    r.n++; if(it.status === "bought") r.sum += it.price;
+  });
+  var rooms = Object.keys(byRoom).sort(function(a, b){ return (byRoom[b].sum - byRoom[a].sum) || (byRoom[b].n - byRoom[a].n); });
+  var top = hmRoomOf(rooms[0]);
+  cards.push({ bg: RWH[2], top: "Odalar", h:
+    '<div class="rwemoji">' + top.emoji + '</div><div class="rwk">Oda oda yuvamız</div>' +
+    '<div class="rwmid">En çok emek: ' + escapeHtml(top.name) + '</div>' +
+    '<div style="margin-top:12px">' + rooms.slice(0, 5).map(function(id){
+      var r = hmRoomOf(id), v = byRoom[id];
+      return '<div class="rwrow"><span>' + r.emoji + ' ' + escapeHtml(r.name) + ' · ' + v.n + ' ürün</span><b>' + (v.sum > 0 ? fmt(Math.round(v.sum)) : 'planlanıyor') + '</b></div>';
+    }).join("") + '</div>' });
+
+  if(months.length){
+    var paidM = months.filter(function(m){ return hmMState(m) === "paid"; }).length, pct = Math.round(t.paidPct * 100);
+    var done = items.filter(function(it){ return !it.owner && hmIsDone(it); });
+    cards.push({ bg: RWH[3], top: "Taksit yolculuğu", h:
+      '<div class="rwemoji">🗓️</div><div class="rwk">Taksit yolculuğu</div>' +
+      '<div class="rwbig" style="font-size:46px">%' + pct + '</div>' +
+      '<div class="rwprog"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="rwsub">ortak taksitlerin %' + pct + '’i birlikte ödendi<br>' + paidM + ' / ' + months.length + ' ay tamam' + (t.lastMonth ? ' · son durak: ' + hmMonthName(t.lastMonth) : '') + '</div>' +
+      (done.length ? '<div style="margin-top:12px">' + done.slice(0, 6).map(function(it){ return '<span class="rwchip">🏁 ' + escapeHtml(it.name) + '</span>'; }).join("") + '</div>' : '') });
+  }
+
+  var jars = hmJars(true);
+  if(jars.length){
+    var dep = 0, dn = 0;
+    jars.forEach(function(j){ hmJarTx(j.id).forEach(function(x){ if(x.amt > 0){ dep += x.amt; dn++; } }); });
+    cards.push({ bg: RWH[4], top: "Kumbara", h:
+      '<div class="rwemoji">🫙</div><div class="rwk">Kumbaraya birlikte</div>' +
+      '<div class="rwbig" style="font-size:40px">' + fmt(Math.round(dep)) + '</div>' +
+      '<div class="rwsub">' + dn + ' kez kenara para koydunuz</div>' +
+      '<div style="margin-top:12px">' + jars.slice(0, 6).map(function(j){ return '<span class="rwchip">' + j.emoji + ' ' + escapeHtml(j.name) + '</span>'; }).join("") + '</div>' });
+  }
+
+  HM_WHO.forEach(function(w){
+    var o = t.own[w.p]; if(!o || !(o.spent + o.todo > 0)) return;
+    var mine = items.filter(function(it){ return it.owner === w.p; }), om = hmOwnMonths(w.p).length;
+    cards.push({ bg: RWH[5], top: w.name + (w.p === "p2" ? "'in çeyizi" : "'in aldıkları"), fx: "blur", h:
+      '<div class="rwemoji">' + w.emoji + '</div><div class="rwk">' + escapeHtml(w.name) + (w.p === "p2" ? "'in çeyizi" : "'in aldıkları") + '</div>' +
+      '<div class="rwbig" style="font-size:40px">' + fmt(Math.round(o.spent || o.todo)) + '</div>' +
+      '<div style="margin-top:6px">' + mine.slice(0, 6).map(function(it){ return '<span class="rwchip">' + hmRoomOf(it.room).emoji + ' ' + escapeHtml(it.name) + '</span>'; }).join("") + '</div>' +
+      '<div class="rwsub" style="margin-top:12px">Kendi aldı, taksitlerini kendisi ödüyor 💪' +
+      (om ? '<br>' + rwHomeOwnPaid(w.p) + ' / ' + om + (w.p === "p2" ? ' çeyiz' : '') + ' taksidi ödendi' : '') + '</div>' });
+  });
+
+  HM_WHO.forEach(function(w, k){
+    cards.push({ bg: k ? RWH[7] : RWH[6], top: w.name + "'e alkış", fx: k ? "slide" : "flip", h: rwHomePraise(w, t) });
+  });
+
+  cards.push({ bg: RWH[8], top: "Birlikte", boom: true, h:
+    '<div class="rwemoji">🏡</div><div class="rwk">Birlikte</div>' +
+    '<div class="rwmid">' + escapeHtml(P2) + ' <span class="hb">❤️</span> ' + escapeHtml(P1) + '</div>' +
+    '<div class="rwsub">' + items.length + ' ürün · ' + rooms.length + ' oda' + (months.length ? ' · ' + months.length + ' ay taksit' : '') + '</div>' +
+    '<div class="rwsub" style="margin-top:14px">Yuvamız her gün biraz daha bizim ✨</div>' });
+  return cards;
+}
+function rwHome(){
+  var c = rwHomeCards();
+  if(!c){ alert("Rewind için önce Yuvamız'a birkaç ürün eklemek lazım 🙂"); return; }
+  rwOpen(c, "love");
+}
 
 /* ---------------- Bohça alınacaklar (para yok, sadece alındı / alınacak) ---------------- */
 var BOHCA = {
